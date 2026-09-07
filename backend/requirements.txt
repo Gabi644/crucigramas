@@ -4,3 +4,5 @@ djangorestframework
 drf-spectacular
 pytest
 pytest-django
+dj-rest-auth[with_social]
+djangorestframework-simplejwt

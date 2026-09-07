@@ -69,8 +69,8 @@ docker compose ps
 echo -e "\n${BLUE}====================================================${NC}"
 echo -e "${BLUE}  SERVICIOS ACTIVOS                                 ${NC}"
 echo -e "${BLUE}====================================================${NC}"
-echo -e "🚀 Backend:      http://localhost:8000"
-echo -e "🐘 Base de Datos: localhost:5432"
+echo -e "🚀 Backend:      http://localhost:8040"
+echo -e "🐘 Base de Datos: localhost:5433"
 echo -e "${BLUE}====================================================${NC}"
 
 echo -e "${GREEN}\n=== ¡Todo listo! El Backend de Crucigramas está corriendo ===${NC}"
