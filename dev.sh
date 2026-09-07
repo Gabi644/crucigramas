@@ -43,6 +43,12 @@ echo -e "\nEsperando 10 segundos para que la base de datos inicie correctamente.
 sleep 10
 
 # 6. Migraciones de Django
+echo -e "\nGenerando archivos de migración (por si hay modelos nuevos)..."
+if ! docker compose run --rm backend python manage.py makemigrations; then
+    echo -e "${RED}[ERROR] Falló la creación de migraciones.${NC}"
+    exit 1
+fi
+
 echo -e "\nCorriendo migraciones limpias de Django..."
 if ! docker compose run --rm backend python manage.py migrate; then
     echo -e "${RED}[ERROR] Falló la migración. Posiblemente la Base de Datos sigue apagada.${NC}"
