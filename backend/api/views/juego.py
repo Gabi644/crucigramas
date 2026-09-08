@@ -1,4 +1,6 @@
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from api.models.juego import Juego
@@ -15,6 +17,15 @@ class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
     """
     queryset = Juego.objects.all()
     serializer_class = JuegoSerializer
-    
-    def get_permissions(self):
-        return [AllowAny()]
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @action(detail=False, methods=['get'])
+    def diario(self, request):
+        tipo = request.query_params.get('tipo')
+        fecha = request.query_params.get('fecha')
+        if tipo and fecha:
+            juego = self.queryset.filter(tipo=tipo, modalidad='diario', fecha_publicacion=fecha).first()
+            if juego:
+                return Response(self.get_serializer(juego).data)
+        return Response({"detail": "Juego no encontrado para esta fecha"}, status=404)

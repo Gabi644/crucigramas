@@ -60,6 +60,9 @@ if ! docker compose run --rm backend python manage.py migrate; then
     exit 1
 fi
 
+echo -e "\nGenerando juegos iniciales (Seed)..."
+docker compose run --rm backend python manage.py seed_juegos
+
 # 7. Levantar el Backend
 echo -e "\nLevantando Backend de Django..."
 if ! docker compose up -d backend; then

@@ -19,7 +19,10 @@ class PartidaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Partida.objects.filter(usuario=self.request.user)
-    
+        queryset = Partida.objects.filter(usuario=self.request.user)
+        juego_id = self.request.query_params.get('juego')
+        if juego_id:
+            queryset = queryset.filter(juego_id=juego_id)
+        return queryset
     def perform_create(self, serializer):
         serializer.save(usuario=self.request.user)

@@ -23,6 +23,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     handleMenuClose();
     await logout();
+    window.location.reload();
   };
 
   const login = useGoogleLogin({

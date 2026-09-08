@@ -1,16 +1,16 @@
-import { Box, Typography, Container } from '@mui/material';
+import { Typography, Box } from '@mui/material';
+import GameLayout from '../../components/GameLayout';
 
 export default function Crucigramas() {
   return (
-    <Container maxWidth='md'>
-      <Box sx={{ mt: 8, textAlign: 'center' }}>
-        <Typography variant='h4' component='h1' gutterBottom color='text.primary' fontWeight='bold'>
-          Crucigramas
-        </Typography>
-        <Typography variant='body1' color='text.secondary'>
-          Aquí irá la sección de Crucigramas.
-        </Typography>
-      </Box>
-    </Container>
+    <GameLayout title="Crucigramas Diarios">
+      {(selectedDate) => (
+        <Box sx={{ width: '100%', height: { xs: 300, md: 500 }, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.02)', border: '2px dashed #ccc', borderRadius: 2 }}>
+          <Typography color="text.secondary" variant="h6">
+            Tablero de Crucigrama (Próximamente) - Fecha: {selectedDate.toLocaleDateString()}
+          </Typography>
+        </Box>
+      )}
+    </GameLayout>
   );
 }
