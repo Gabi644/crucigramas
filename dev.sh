@@ -20,6 +20,11 @@ echo -e "${GREEN}[OK] Docker está activo.${NC}"
 echo -e "\nApagando contenedores previos..."
 docker compose down --remove-orphans
 
+echo -e "\nLimpiando imágenes de perfil locales..."
+rm -rf backend/media/profiles/*
+mkdir -p backend/media/profiles
+touch backend/media/profiles/.gitkeep
+
 echo -e "\nEliminando volumen de Postgres para tener una base limpia..."
 docker volume ls -q | grep "postgres_data" | xargs -r docker volume rm 2>/dev/null \
   || echo -e "${BLUE}[INFO] No había volumen postgres_data previo, continuando.${NC}"

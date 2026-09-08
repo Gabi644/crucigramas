@@ -1,0 +1,34 @@
+import api from './api';
+
+export interface User {
+  pk: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  avatar?: string;
+}
+
+export const loginWithGoogle = async (accessToken: string) => {
+  const response = await api.post('/api/auth/google/', {
+    access_token: accessToken,
+  });
+  return response.data;
+};
+
+export const checkAuthStatus = async (): Promise<User | null> => {
+  try {
+    const response = await api.get('/api/auth/user/');
+    return response.data;
+  } catch (error) {
+    return null;
+  }
+};
+
+export const logoutUser = async () => {
+  try {
+    await api.post('/api/auth/logout/');
+  } catch (error) {
+    console.error('Logout error', error);
+  }
+};

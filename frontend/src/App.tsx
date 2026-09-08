@@ -7,10 +7,16 @@ import Crucigramas from './pages/Crucigramas';
 import Sudokus from './pages/Sudokus';
 import Autodefinidos from './pages/Autodefinidos';
 import Especiales from './pages/Especiales';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import { AuthProvider } from './context/AuthContext';
 
 function App() {
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
   return (
-    <ThemeProvider theme={theme}>
+    <GoogleOAuthProvider clientId={clientId}>
+      <AuthProvider>
+        <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
         <Navbar />
@@ -22,7 +28,9 @@ function App() {
           <Route path='/especiales' element={<Especiales />} />
         </Routes>
       </BrowserRouter>
-    </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </GoogleOAuthProvider>
   );
 }
 

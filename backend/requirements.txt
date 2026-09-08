@@ -6,3 +6,10 @@ pytest
 pytest-django
 dj-rest-auth[with_social]
 djangorestframework-simplejwt
+daphne
+channels
+channels-redis
+django-cors-headers
+python-dotenv
+Pillow
+requests

@@ -10,6 +10,11 @@ services:
     ports:
       - '5433:5432'
 
+  redis:
+    image: 'redis:alpine'
+    ports:
+      - '6379:6379'
+
   backend:
     build: './backend'
     command: 'python manage.py runserver 0.0.0.0:8040'
@@ -19,6 +24,7 @@ services:
       - '8040:8040'
     depends_on:
       - 'db'
+      - 'redis'
 
 volumes:
   postgres_data:
