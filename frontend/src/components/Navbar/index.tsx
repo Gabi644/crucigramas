@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { AppBar, Toolbar, Typography, Box, IconButton, Button, Avatar, Container, Modal, Fade, Backdrop, Menu, MenuItem } from '@mui/material';
+import { AppBar, Toolbar, Typography, Box, IconButton, Button, Avatar, Modal, Fade, Backdrop, Menu, MenuItem, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider } from '@mui/material';
 import GridOnIcon from '@mui/icons-material/GridOn';
+import MenuIcon from '@mui/icons-material/Menu';
+import LogoutIcon from '@mui/icons-material/Logout';
+import LoginIcon from '@mui/icons-material/Login';
+import BorderAllIcon from '@mui/icons-material/BorderAll';
+import AppsIcon from '@mui/icons-material/Apps';
+import AbcIcon from '@mui/icons-material/Abc';
+import StarIcon from '@mui/icons-material/Star';
 import { Link, useLocation } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +15,18 @@ import { loginWithGoogle, checkAuthStatus } from '../../services/auth';
 
 const pages = ['Crucigramas', 'Sudokus', 'Autodefinidos', 'Especiales'];
 
+const getIconForPage = (page: string) => {
+  switch (page) {
+    case 'Crucigramas': return <BorderAllIcon />;
+    case 'Sudokus': return <AppsIcon />;
+    case 'Autodefinidos': return <AbcIcon />;
+    case 'Especiales': return <StarIcon />;
+    default: return <GridOnIcon />;
+  }
+};
+
 export default function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const location = useLocation();
@@ -20,10 +38,18 @@ export default function Navbar() {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleMenuClose = () => setAnchorEl(null);
 
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen);
+  };
+
   const handleLogout = async () => {
     handleMenuClose();
     await logout();
-    window.location.reload();
+    if (location.pathname.includes('/arcade')) {
+      window.location.href = '/sudokus';
+    } else {
+      window.location.reload();
+    }
   };
 
   const login = useGoogleLogin({
@@ -40,19 +66,77 @@ export default function Navbar() {
     onError: () => console.error('Login falló')
   });
 
+  const drawerContent = (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {/* Header */}
+      <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2, bgcolor: '#f5f7fa' }}>
+        <Avatar src={user?.avatar || undefined} sx={{ width: 48, height: 48 }} />
+        <Box>
+          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.dark' }}>
+            {user ? (user.first_name || user.username) : 'Invitado'}
+          </Typography>
+        </Box>
+      </Box>
+      <Divider />
+      
+      {/* Links */}
+      <List sx={{ flexGrow: 1, overflowY: 'auto', pt: 0 }}>
+        {pages.map((page) => (
+          <Box key={page}>
+            <ListItem disablePadding>
+              <ListItemButton component={Link} to={'/' + page.toLowerCase()} onClick={handleDrawerToggle} sx={{ py: 2 }}>
+                <ListItemIcon sx={{ color: 'primary.main', minWidth: 40 }}>
+                  {getIconForPage(page)}
+                </ListItemIcon>
+                <ListItemText disableTypography primary={<Typography sx={{ fontWeight: 500 }}>{page}</Typography>} />
+              </ListItemButton>
+            </ListItem>
+            <Divider />
+          </Box>
+        ))}
+      </List>
+
+      {/* Bottom action */}
+      <Box sx={{ p: 2, bgcolor: '#f5f7fa' }}>
+        {user ? (
+          <Button fullWidth variant="outlined" color="error" startIcon={<LogoutIcon />} onClick={() => { handleDrawerToggle(); handleLogout(); }} sx={{ py: 1.5, borderRadius: 2 }}>
+            Cerrar sesión
+          </Button>
+        ) : (
+          <Button fullWidth variant="contained" startIcon={<LoginIcon />} onClick={() => { handleDrawerToggle(); handleOpenModal(); }} sx={{ py: 1.5, borderRadius: 2 }}>
+            Iniciar sesión
+          </Button>
+        )}
+      </Box>
+    </Box>
+  );
+
   return (
     <>
       <AppBar position='sticky' elevation={0} sx={{ backgroundColor: 'primary.main' }}>
         <Toolbar disableGutters sx={{ px: { xs: 2, md: 4 }, height: '64px', minHeight: '64px !important' }}>
-          <GridOnIcon sx={{ display: { xs: 'none', md: 'flex' }, mr: 1, color: 'white' }} />
+          <IconButton
+            color="inherit"
+            aria-label="open drawer"
+            edge="start"
+            onClick={handleDrawerToggle}
+            sx={{ mr: 2, display: { md: 'none' } }}
+          >
+            <MenuIcon />
+          </IconButton>
+          
+          {/* Spacer on mobile to push title to the right */}
+          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }} />
+
+          <GridOnIcon sx={{ display: 'flex', mr: 1, color: 'white' }} />
           <Typography
             variant='h6'
             noWrap
             component={Link}
             to='/'
             sx={{
-              mr: 2,
-              display: { xs: 'none', md: 'flex' },
+              mr: { xs: 0, md: 2 },
+              display: 'flex',
               fontFamily: 'monospace',
               fontWeight: 700,
               color: 'white',
@@ -66,7 +150,7 @@ export default function Navbar() {
             {/* Línea exterior izquierda */}
             <Box sx={{ height: '100%', width: '1px', backgroundColor: 'rgba(255, 255, 255, 0.4)' }} />
 
-            {pages.map((page, index) => {
+            {pages.map((page) => {
               const path = '/' + page.toLowerCase();
               const isActive = location.pathname === path;
 
@@ -91,7 +175,7 @@ export default function Navbar() {
                       }
                     }}
                   >
-                    <Typography variant='body1' fontWeight={isActive ? 600 : 500} sx={{ letterSpacing: 0.5 }}>
+                    <Typography variant='body1' sx={{ fontWeight: isActive ? 600 : 500, letterSpacing: 0.5 }}>
                       {page}
                     </Typography>
                   </Button>
@@ -103,9 +187,9 @@ export default function Navbar() {
             })}
           </Box>
 
-          <Box sx={{ flexGrow: 0, height: '100%', display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box sx={{ flexGrow: 0, height: '100%', display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 2 }}>
             {user && (
-              <Typography variant="body1" fontWeight={600} color="white" sx={{ display: { xs: 'none', sm: 'block' } }}>
+              <Typography variant="body1" color="white" sx={{ fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>
                 {user.first_name + ' ' + user.last_name || user.username || 'Usuario'}
               </Typography>
             )}
@@ -116,12 +200,60 @@ export default function Navbar() {
               anchorEl={anchorEl}
               open={Boolean(anchorEl)}
               onClose={handleMenuClose}
+              transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+              anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+              slotProps={{
+                paper: {
+                  elevation: 0,
+                  sx: {
+                    overflow: 'visible',
+                    filter: 'drop-shadow(0px 4px 12px rgba(0,0,0,0.15))',
+                    mt: 1.5,
+                    borderRadius: 2,
+                    minWidth: 160,
+                    '&::before': {
+                      content: '""',
+                      display: 'block',
+                      position: 'absolute',
+                      top: 0,
+                      right: 14,
+                      width: 10,
+                      height: 10,
+                      backgroundColor: 'white',
+                      transform: 'translateY(-50%) rotate(45deg)',
+                      zIndex: 0,
+                    },
+                  },
+                }
+              }}
             >
-              <MenuItem onClick={handleLogout}>Cerrar Sesión</MenuItem>
+              <MenuItem onClick={handleLogout} sx={{ py: 1.5, color: 'error.main' }}>
+                <ListItemIcon>
+                  <LogoutIcon fontSize="small" color="error" />
+                </ListItemIcon>
+                Cerrar Sesión
+              </MenuItem>
             </Menu>
           </Box>
         </Toolbar>
       </AppBar>
+
+      {/* Mobile Drawer */}
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={handleDrawerToggle}
+        disableScrollLock={true}
+        ModalProps={{
+          keepMounted: true, // Better open performance on mobile.
+        }}
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280 },
+        }}
+      >
+        {drawerContent}
+      </Drawer>
 
       <Modal
         open={modalOpen}
@@ -146,7 +278,7 @@ export default function Navbar() {
             flexDirection: 'column',
             alignItems: 'center'
           }}>
-            <Typography variant='h6' component='h2' fontWeight={600} color='primary.dark' sx={{ mb: 4 }}>
+            <Typography variant='h6' component='h2' color='primary.dark' sx={{ fontWeight: 600, mb: 4 }}>
               Inicia sesión para guardar tu progreso
             </Typography>
             <Box sx={{ width: '100%', display: 'flex', justifyContent: 'center' }}>

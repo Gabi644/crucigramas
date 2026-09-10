@@ -3,7 +3,7 @@ import GameLayout from '../../components/GameLayout';
 
 export default function Crucigramas() {
   return (
-    <GameLayout title="Crucigramas Diarios">
+    <GameLayout>
       {(selectedDate) => (
         <Box sx={{ width: '100%', height: { xs: 300, md: 500 }, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.02)', border: '2px dashed #ccc', borderRadius: 2 }}>
           <Typography color="text.secondary" variant="h6">

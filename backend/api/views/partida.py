@@ -1,4 +1,6 @@
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from api.models.partida import Partida
@@ -26,3 +28,38 @@ class PartidaViewSet(viewsets.ModelViewSet):
         return queryset
     def perform_create(self, serializer):
         serializer.save(usuario=self.request.user)
+
+    @action(detail=False, methods=['get'])
+    def incompletas_arcade(self, request):
+        partidas = self.get_queryset().filter(juego__modalidad='arcade', estado_partida='en_progreso').select_related('juego').order_by('-fecha_inicio')
+        resultados = []
+        vistos = set()
+        for p in partidas:
+            if p.juego.id in vistos:
+                continue
+            vistos.add(p.juego.id)
+            grid = p.estado_actual.get('grid', [])
+            solution = p.juego.datos.get('solution', [])
+            missing = 0
+            errors = 0
+            if grid and solution:
+                for r in range(9):
+                    for c in range(9):
+                        try:
+                            val = grid[r][c].get('value')
+                            if val is None:
+                                missing += 1
+                            elif val != solution[r][c]:
+                                errors += 1
+                        except (IndexError, AttributeError):
+                            pass
+            resultados.append({
+                'id': p.id,
+                'juego_id': p.juego.id,
+                'faltantes': missing,
+                'errores': errors,
+                'fecha_inicio': p.fecha_inicio
+            })
+        # Ordenamos de más reciente a más antigua
+        resultados.sort(key=lambda x: x['fecha_inicio'], reverse=True)
+        return Response(resultados)

@@ -4,9 +4,12 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import LightbulbIcon from '@mui/icons-material/Lightbulb';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import UndoIcon from '@mui/icons-material/Undo';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import Cell from './Cell';
 import { useAuth } from '../../context/AuthContext';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 type CellData = {
   value: number | null;
@@ -25,12 +28,16 @@ interface SudokuBoardProps {
 
 export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSaveProgress, onUseHint }: SudokuBoardProps) {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isArcadeRoute = location.pathname.includes('/sudokus/arcade');
 
   // Inicializar grilla
   const [grid, setGrid] = useState<CellData[][]>([]);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
   const [isNoteMode, setIsNoteMode] = useState(false);
   const [isSolved, setIsSolved] = useState(false);
+  const [history, setHistory] = useState<CellData[][][]>([]);
 
   // Estados para Modales
   const [modalClear, setModalClear] = useState(false);
@@ -40,10 +47,10 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
   // Cargar grilla inicial o guardada
   useEffect(() => {
     if (!initialGrid || initialGrid.length === 0) return;
-    
+
     if (savedGrid && savedGrid.length > 0) {
       // Restaurar desde guardado
-      const restoredGrid: CellData[][] = savedGrid.map(row => 
+      const restoredGrid: CellData[][] = savedGrid.map(row =>
         row.map((val: any) => ({
           ...val,
           notes: new Set<number>(val.notes || [])
@@ -64,7 +71,19 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
     }
     setIsSolved(false); // Reset al cambiar de juego
     setSelectedCell(null);
+    setHistory([]); // Limpiar historial
   }, [initialGrid, savedGrid]);
+
+  const pushHistory = (currentGrid: CellData[][]) => {
+    setHistory(prev => [...prev.slice(-49), currentGrid.map(row => row.map(cell => ({ ...cell, notes: new Set(cell.notes) })))]);
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0 || isSolved) return;
+    const previousGrid = history[history.length - 1];
+    setHistory(prev => prev.slice(0, -1));
+    setGrid(previousGrid.map(row => row.map(cell => ({ ...cell, notes: new Set(cell.notes) }))));
+  };
 
   const handleCellClick = (r: number, c: number) => {
     if (isSolved) return;
@@ -86,6 +105,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
 
     const num = parseInt(e.key);
     if (num >= 1 && num <= 9) {
+      pushHistory(grid);
       setGrid(prev => {
         const next = prev.map(row => [...row]);
         next[r][c] = { ...next[r][c] }; // Clonar la celda
@@ -105,6 +125,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
         return next;
       });
     } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      pushHistory(grid);
       setGrid(prev => {
         const next = prev.map(row => [...row]);
         next[r][c] = { ...next[r][c] }; // Clonar la celda
@@ -132,9 +153,6 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
           isComplete = false;
         } else if (newGrid[r][c].value !== solutionGrid[r][c]) {
           errors++;
-          newGrid[r][c].isError = true;
-        } else {
-          newGrid[r][c].isError = false;
         }
       }
     }
@@ -172,6 +190,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
   };
 
   const handleClear = () => {
+    pushHistory(grid);
     // Volver al estado inicial
     const newGrid = initialGrid.map(row =>
       row.map(val => ({
@@ -199,6 +218,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
     }
     if (emptyOrWrong.length > 0) {
       const [r, c] = emptyOrWrong[Math.floor(Math.random() * emptyOrWrong.length)];
+      pushHistory(grid);
       setGrid(prev => {
         const next = [...prev.map(row => [...row])];
         next[r][c].value = solutionGrid[r][c];
@@ -215,7 +235,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, mt: 2 }}>
 
       {/* Contenedor Principal (Relative para anclar los paneles) */}
-      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
+      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', flexDirection: { xs: 'column', md: 'row' }, alignItems: 'center' }}>
 
         {/* Panel Izquierdo */}
         <Box
@@ -228,9 +248,10 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
             flexDirection: { xs: 'row', md: 'column' },
             justifyContent: 'space-between',
             alignItems: { xs: 'center', md: 'flex-end' },
-            py: 1,
+            py: { xs: 1, md: 1 },
             pr: { md: 3 },
-            mb: { xs: 2, md: 0 }
+            mb: { xs: 2, md: 0 },
+            width: { xs: '100%', md: 'auto' }
           }}
         >
           {/* Toggle */}
@@ -291,10 +312,12 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
             bottom: 0,
             display: 'flex',
             flexDirection: { xs: 'row', md: 'column' },
-            py: 1,
+            py: { xs: 1, md: 1 },
             pl: { md: 3 },
             mt: { xs: 2, md: 0 },
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            alignItems: { xs: 'center', md: 'flex-start' },
+            width: { xs: '100%', md: 'auto' }
           }}
         >
           {/* Controles de Acción (Top Right) */}
@@ -314,7 +337,10 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
                 </IconButton>
               </span>
             </Tooltip>
+          </Box>
 
+          {/* Botones inferiores (Bottom Right) */}
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, gap: 2, alignItems: 'center' }}>
             <Tooltip title="Limpiar todo el tablero">
               <span>
                 <IconButton onClick={() => setModalClear(true)} sx={{ color: '#607d8b', border: '1px solid #607d8b' }}>
@@ -322,31 +348,25 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
                 </IconButton>
               </span>
             </Tooltip>
-          </Box>
 
-          {/* Modo Arcade (Bottom Right) */}
-          {user && (
-            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-              <Tooltip title="Jugar en Modo Arcade">
-                <IconButton
-                  color="primary"
-                  size="large"
-                  sx={{
-                    border: '2px solid',
-                    borderColor: 'primary.main',
-                    boxShadow: '0 4px 12px rgba(43, 84, 126, 0.2)',
-                    '&:hover': {
-                      transform: 'translateY(-2px)',
-                      boxShadow: '0 8px 24px rgba(43, 84, 126, 0.3)',
-                    },
-                    transition: 'all 0.2s ease-in-out'
-                  }}
-                >
-                  <SportsEsportsIcon />
+            <Tooltip title="Deshacer (Undo)">
+              <span>
+                <IconButton disabled={history.length === 0 || isSolved} onClick={handleUndo} sx={{ color: '#ff9800', border: '1px solid #ff9800' }}>
+                  <UndoIcon />
                 </IconButton>
+              </span>
+            </Tooltip>
+
+            {user && (
+              <Tooltip title={isArcadeRoute ? "Modo Diario" : "Modo Arcade"}>
+                <span>
+                  <IconButton onClick={() => navigate(isArcadeRoute ? '/sudokus' : '/sudokus/arcade')} sx={{ color: '#e91e63', border: '1px solid #e91e63' }}>
+                    {isArcadeRoute ? <CalendarMonthIcon /> : <SportsEsportsIcon />}
+                  </IconButton>
+                </span>
               </Tooltip>
-            </Box>
-          )}
+            )}
+          </Box>
         </Box>
 
       </Box>

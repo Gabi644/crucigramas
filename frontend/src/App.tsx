@@ -7,6 +7,7 @@ import Crucigramas from './pages/Crucigramas';
 import Sudokus from './pages/Sudokus';
 import Autodefinidos from './pages/Autodefinidos';
 import Especiales from './pages/Especiales';
+import Arcade from './pages/Arcade';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
 
@@ -17,17 +18,18 @@ function App() {
     <GoogleOAuthProvider clientId={clientId}>
       <AuthProvider>
         <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter>
-        <Navbar />
-        <Routes>
-          <Route path='/' element={<Home />} />
-          <Route path='/crucigramas' element={<Crucigramas />} />
-          <Route path='/sudokus' element={<Sudokus />} />
-          <Route path='/autodefinidos' element={<Autodefinidos />} />
-          <Route path='/especiales' element={<Especiales />} />
-        </Routes>
-      </BrowserRouter>
+          <CssBaseline />
+          <BrowserRouter>
+            <Navbar />
+            <Routes>
+              <Route path='/' element={<Home />} />
+              <Route path='/crucigramas' element={<Crucigramas />} />
+              <Route path='/sudokus' element={<Sudokus />} />
+              <Route path='/sudokus/arcade' element={<Arcade />} />
+              <Route path='/autodefinidos' element={<Autodefinidos />} />
+              <Route path='/especiales' element={<Especiales />} />
+            </Routes>
+          </BrowserRouter>
         </ThemeProvider>
       </AuthProvider>
     </GoogleOAuthProvider>

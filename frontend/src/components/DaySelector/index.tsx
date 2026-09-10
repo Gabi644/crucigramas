@@ -1,4 +1,4 @@
-import { useState } from 'react';
+
 import { Box, Typography, IconButton } from '@mui/material';
 import LockIcon from '@mui/icons-material/Lock';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -25,7 +25,7 @@ export default function DaySelector({ selectedDate, onSelectDate }: DaySelectorP
       isFuture: d > today, // Si la fecha es mayor que "hoy", está bloqueada
       isToday: d.getTime() === today.getTime(), // Es exactamente el día de hoy
       isCenter: offset === 0, // Es la carta seleccionada y en el centro
-      isPast: d < (minDate.getTime() + 2 * 24 * 60 * 60 * 1000), // Si la fecha es menor que el 1 de sept, está bloqueada
+      isPast: d.getTime() < (minDate.getTime() + 2 * 24 * 60 * 60 * 1000), // Si la fecha es menor que el 1 de sept, está bloqueada
     };
   });
 

@@ -7,6 +7,7 @@ export interface User {
   first_name: string;
   last_name: string;
   avatar?: string;
+  saldo_pistas?: number;
 }
 
 export const loginWithGoogle = async (accessToken: string) => {

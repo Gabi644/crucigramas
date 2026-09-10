@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -67,6 +68,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
 ]
+
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 
 ROOT_URLCONF = 'core.urls'
 
@@ -169,7 +172,7 @@ AUTH_USER_MODEL = 'api.Usuario'
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'dj_rest_auth.jwt_auth.JWTCookieAuthentication',
+        'api.authentication.SafeJWTCookieAuthentication',
     ),
 }
 
@@ -180,6 +183,11 @@ REST_AUTH = {
     'JWT_AUTH_COOKIE': 'crucigramas-auth',
     'JWT_AUTH_REFRESH_COOKIE': 'crucigramas-refresh-token',
     'USER_DETAILS_SERIALIZER': 'api.serializers.usuario.CustomUserDetailsSerializer',
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=14),
 }
 
 AUTHENTICATION_BACKENDS = [

@@ -1,10 +1,13 @@
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from api.models.juego import Juego
+from api.models.partida import Partida
 from api.serializers.juego import JuegoSerializer
+from datetime import date
+from api.utils.sudoku import generate_sudoku
 
 @extend_schema_view(
     list=extend_schema(description='Obtener lista de juegos.'),
@@ -17,7 +20,6 @@ class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
     """
     queryset = Juego.objects.all()
     serializer_class = JuegoSerializer
-    authentication_classes = []
     permission_classes = [AllowAny]
 
     @action(detail=False, methods=['get'])
@@ -29,3 +31,28 @@ class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
             if juego:
                 return Response(self.get_serializer(juego).data)
         return Response({"detail": "Juego no encontrado para esta fecha"}, status=404)
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    def arcade(self, request):
+        juegos_arcade = self.queryset.filter(tipo='sudoku', modalidad='arcade')
+        
+        jugados_ids = Partida.objects.filter(usuario=request.user, juego__modalidad='arcade').values_list('juego_id', flat=True)
+        no_jugado = juegos_arcade.exclude(id__in=jugados_ids).first()
+        
+        if no_jugado:
+            return Response(self.get_serializer(no_jugado).data)
+            
+        hoy = date.today()
+        creados_hoy = juegos_arcade.filter(fecha_publicacion=hoy).count()
+        if creados_hoy >= 40:
+            return Response({"detail": "Límite diario de 40 sudokus arcade alcanzado.", "limit_reached": True}, status=400)
+            
+        initial, solution = generate_sudoku()
+        nuevo_juego = Juego.objects.create(
+            tipo='sudoku',
+            modalidad='arcade',
+            estado='publicado',
+            fecha_publicacion=hoy,
+            datos={'initial': initial, 'solution': solution}
+        )
+        return Response(self.get_serializer(nuevo_juego).data)

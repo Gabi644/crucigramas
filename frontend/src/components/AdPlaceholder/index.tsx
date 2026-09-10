@@ -22,7 +22,7 @@ export default function AdPlaceholder({ position }: AdPlaceholderProps) {
         p: 2,
       }}
     >
-      <Typography variant="body2" fontWeight="bold">
+      <Typography variant="body2" sx={{ fontWeight: "bold" }}>
         Espacio Publicitario
       </Typography>
       <Typography variant="caption" sx={{ mt: 1 }}>

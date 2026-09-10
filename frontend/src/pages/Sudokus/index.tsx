@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Typography, Box, CircularProgress } from '@mui/material';
+import { Typography, CircularProgress } from '@mui/material';
 import GameLayout from '../../components/GameLayout';
 import { SudokuBoard } from '../../components/Sudoku';
 import api from '../../services/api';
