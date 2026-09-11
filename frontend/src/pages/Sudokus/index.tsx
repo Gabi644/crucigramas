@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Typography, CircularProgress } from '@mui/material';
 import GameLayout from '../../components/GameLayout';
 import { SudokuBoard } from '../../components/Sudoku';
-import api from '../../services/api';
+import { getJuegoDiario } from '../../services/juegos';
+import { getPartidasPorJuego, crearPartida, actualizarPartida, usarPista } from '../../services/partidas';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Sudokus() {
@@ -20,14 +21,14 @@ export default function Sudokus() {
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
       const formattedDate = `${year}-${month}-${day}`;
-      const res = await api.get(`/api/juegos/diario/?tipo=sudoku&fecha=${formattedDate}`);
-      setJuego(res.data);
+      const data = await getJuegoDiario('sudoku', formattedDate);
+      setJuego(data);
 
-      if (user && res.data) {
-        const partidaRes = await api.get(`/api/partidas/?juego=${res.data.id}`);
-        if (partidaRes.data && partidaRes.data.length > 0) {
-          setPartidaId(partidaRes.data[0].id);
-          setSavedGrid(partidaRes.data[0].estado_actual?.grid || null);
+      if (user && data) {
+        const partidasData = await getPartidasPorJuego(data.id);
+        if (partidasData && partidasData.length > 0) {
+          setPartidaId(partidasData[0].id);
+          setSavedGrid(partidasData[0].estado_actual?.grid || null);
         } else {
           setPartidaId(null);
           setSavedGrid(null);
@@ -53,10 +54,10 @@ export default function Sudokus() {
       };
       
       if (partidaId) {
-        await api.patch(`/api/partidas/${partidaId}/`, payload);
+        await actualizarPartida(partidaId, payload);
       } else {
-        const res = await api.post(`/api/partidas/`, payload);
-        setPartidaId(res.data.id);
+        const resData = await crearPartida(payload);
+        setPartidaId(resData.id);
       }
     } catch (error) {
       console.error("Error guardando progreso", error);
@@ -73,17 +74,17 @@ export default function Sudokus() {
           estado_actual: { grid: currentGrid },
           estado_partida: 'en_progreso'
         };
-        const res = await api.post(`/api/partidas/`, payload);
-        currentPartidaId = res.data.id;
+        const resData = await crearPartida(payload);
+        currentPartidaId = resData.id;
         setPartidaId(currentPartidaId);
       } else {
-        await api.patch(`/api/partidas/${currentPartidaId}/`, {
+        await actualizarPartida(currentPartidaId, {
           estado_actual: { grid: currentGrid },
           estado_partida: 'en_progreso'
         });
       }
-      const hintRes = await api.post(`/api/partidas/${currentPartidaId}/usar_pista/`);
-      return hintRes.data.grid;
+      const hintGrid = await usarPista(currentPartidaId);
+      return hintGrid;
     } catch (error) {
       console.error("Error al usar pista", error);
       return null;

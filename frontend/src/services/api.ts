@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://pwbc12kr-8040.brs.devtunnels.ms',
+  baseURL: 'http://localhost:8040',
   withCredentials: true,
 });
 

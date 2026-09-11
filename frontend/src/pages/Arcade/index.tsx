@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Typography, Box, CircularProgress, Button, Dialog, DialogTitle, DialogContent, List, ListItem, ListItemText, ListItemButton, Chip, Tooltip } from '@mui/material';
 import GameLayout from '../../components/GameLayout';
 import { SudokuBoard } from '../../components/Sudoku';
-import api from '../../services/api';
+import { getJuegoArcade, getJuegoById } from '../../services/juegos';
+import { getPartidaById, getIncompletasArcade, crearPartida, actualizarPartida, usarPista } from '../../services/partidas';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Arcade() {
@@ -26,8 +27,8 @@ export default function Arcade() {
         estado_actual: { grid },
         estado_partida: 'en_progreso'
       };
-      const res = await api.post(`/api/partidas/`, payload);
-      setPartidaId(res.data.id);
+      const resData = await crearPartida(payload);
+      setPartidaId(resData.id);
     } catch (error) {
       console.error("Error al crear partida en blanco", error);
     }
@@ -38,8 +39,7 @@ export default function Arcade() {
     setLoading(true);
     
     try {
-      const res = await api.get(`/api/juegos/arcade/`);
-      const data = res.data;
+      const data = await getJuegoArcade();
       
       setJuego(data);
       setPartidaId(null);
@@ -75,12 +75,12 @@ export default function Arcade() {
     setDialogOpen(false);
     setLoading(true);
     try {
-      const res = await api.get(`/api/juegos/${juegoId}/`);
-      setJuego(res.data);
+      const juegoData = await getJuegoById(juegoId);
+      setJuego(juegoData);
       
-      const pRes = await api.get(`/api/partidas/${partida_id}/`);
-      setPartidaId(pRes.data.id);
-      setSavedGrid(pRes.data.estado_actual?.grid || null);
+      const pData = await getPartidaById(partida_id);
+      setPartidaId(pData.id);
+      setSavedGrid(pData.estado_actual?.grid || null);
     } catch (error) {
       console.error("Error cargando partida incompleta", error);
     } finally {
@@ -90,8 +90,7 @@ export default function Arcade() {
 
   const fetchIncompletas = async () => {
     try {
-      const res = await api.get('/api/partidas/incompletas_arcade/');
-      const data = res.data;
+      const data = await getIncompletasArcade();
       const filtradas = juego ? data.filter((p: any) => p.juego_id !== juego.id) : data;
       setIncompletas(filtradas);
       setHasIncomplete(filtradas.length > 0);
@@ -135,7 +134,7 @@ export default function Arcade() {
         estado_actual: { grid },
         estado_partida: isSolved ? 'terminado' : 'en_progreso'
       };
-      await api.patch(`/api/partidas/${partidaId}/`, payload);
+      await actualizarPartida(partidaId, payload);
     } catch (error) {
       console.error("Error guardando progreso", error);
     }
@@ -144,12 +143,12 @@ export default function Arcade() {
   const handleUseHint = async (currentGrid: any[][]) => {
     if (!user || !juego || !partidaId) return null;
     try {
-      await api.patch(`/api/partidas/${partidaId}/`, {
+      await actualizarPartida(partidaId, {
         estado_actual: { grid: currentGrid },
         estado_partida: 'en_progreso'
       });
-      const hintRes = await api.post(`/api/partidas/${partidaId}/usar_pista/`);
-      return hintRes.data.grid;
+      const hintGrid = await usarPista(partidaId);
+      return hintGrid;
     } catch (error) {
       console.error("Error al usar pista", error);
       return null;
