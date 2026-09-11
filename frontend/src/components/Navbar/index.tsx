@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppBar, Toolbar, Typography, Box, IconButton, Button, Avatar, Modal, Fade, Backdrop, Menu, MenuItem, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider } from '@mui/material';
+import { AppBar, Toolbar, Typography, Box, IconButton, Button, Avatar, Modal, Fade, Backdrop, Menu, MenuItem, SwipeableDrawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Divider } from '@mui/material';
 import GridOnIcon from '@mui/icons-material/GridOn';
 import MenuIcon from '@mui/icons-material/Menu';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -78,7 +78,7 @@ export default function Navbar() {
         </Box>
       </Box>
       <Divider />
-      
+
       {/* Links */}
       <List sx={{ flexGrow: 1, overflowY: 'auto', pt: 0 }}>
         {pages.map((page) => (
@@ -124,7 +124,7 @@ export default function Navbar() {
           >
             <MenuIcon />
           </IconButton>
-          
+
           {/* Spacer on mobile to push title to the right */}
           <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }} />
 
@@ -152,7 +152,7 @@ export default function Navbar() {
 
             {pages.map((page) => {
               const path = '/' + page.toLowerCase();
-              const isActive = location.pathname === path;
+              const isActive = location.pathname === path || location.pathname.startsWith(path + '/');
 
               return (
                 <Box key={page} sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
@@ -162,7 +162,7 @@ export default function Navbar() {
                     sx={{
                       height: '100%',
                       color: isActive ? 'white' : 'white',
-                      backgroundColor: isActive ? 'rgba(21, 131, 233, 0.66)' : 'transparent',
+                      backgroundColor: isActive ? 'rgba(52, 168, 245, 0.7)' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       textTransform: 'none',
@@ -239,21 +239,22 @@ export default function Navbar() {
       </AppBar>
 
       {/* Mobile Drawer */}
-      <Drawer
+      <SwipeableDrawer
         variant="temporary"
         open={mobileOpen}
-        onClose={handleDrawerToggle}
+        onOpen={() => setMobileOpen(true)}
+        onClose={() => setMobileOpen(false)}
         disableScrollLock={true}
         ModalProps={{
           keepMounted: true, // Better open performance on mobile.
         }}
         sx={{
           display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280 },
+          '& .MuiDrawer-paper': { boxSizing: 'border-box', width: 280, borderRight: 'none', boxShadow: '4px 0 24px rgba(0,0,0,0.1)' },
         }}
       >
         {drawerContent}
-      </Drawer>
+      </SwipeableDrawer>
 
       <Modal
         open={modalOpen}

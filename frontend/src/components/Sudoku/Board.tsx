@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Box, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button, Typography, Switch, FormControlLabel, Tooltip, IconButton } from '@mui/material';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import LightbulbIcon from '@mui/icons-material/Lightbulb';
@@ -7,6 +7,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import UndoIcon from '@mui/icons-material/Undo';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import BackspaceIcon from '@mui/icons-material/Backspace';
 import Cell from './Cell';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -23,11 +24,11 @@ interface SudokuBoardProps {
   solutionGrid: number[][];
   savedGrid?: any[][];
   onSaveProgress: (grid: any[][], isSolved: boolean) => void;
-  onUseHint: () => void;
+  onUseHint: (grid: any[][]) => Promise<any[][] | null>;
 }
 
 export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSaveProgress, onUseHint }: SudokuBoardProps) {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isArcadeRoute = location.pathname.includes('/sudokus/arcade');
@@ -71,39 +72,72 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
     }
     setIsSolved(false); // Reset al cambiar de juego
     setSelectedCell(null);
-    setHistory([]); // Limpiar historial
+    setHistory([]);
+    setIsSolved(false);
   }, [initialGrid, savedGrid]);
+
+  // Mantener referencia actualizada de onSaveProgress
+  const onSaveProgressRef = useRef(onSaveProgress);
+  useEffect(() => {
+    onSaveProgressRef.current = onSaveProgress;
+  }, [onSaveProgress]);
+
+  // Auto-guardado de progreso con debounce
+  const isInitialMount = useRef(true);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    if (grid.length === 0 || isSolved) return;
+
+    const timer = setTimeout(() => {
+      const serialized = grid.map(row => row.map(c => ({ ...c, notes: Array.from(c.notes) })));
+      onSaveProgressRef.current(serialized, false);
+    }, 1000); // 1 segundo de debounce
+
+    return () => clearTimeout(timer);
+  }, [grid, isSolved]);
 
   const pushHistory = (currentGrid: CellData[][]) => {
     setHistory(prev => [...prev.slice(-49), currentGrid.map(row => row.map(cell => ({ ...cell, notes: new Set(cell.notes) })))]);
   };
 
-  const handleUndo = () => {
-    if (history.length === 0 || isSolved) return;
-    const previousGrid = history[history.length - 1];
-    setHistory(prev => prev.slice(0, -1));
-    setGrid(previousGrid.map(row => row.map(cell => ({ ...cell, notes: new Set(cell.notes) }))));
-  };
+  const handleUndo = useCallback(() => {
+    if (isSolved) return;
+    setHistory(prev => {
+      if (prev.length === 0) return prev;
+      const previousGrid = prev[prev.length - 1];
+      setGrid(previousGrid.map(row => row.map(cell => ({ ...cell, notes: new Set(cell.notes) }))));
+      return prev.slice(0, -1);
+    });
+  }, [isSolved]);
 
   const handleCellClick = (r: number, c: number) => {
     if (isSolved) return;
     setSelectedCell([r, c]);
   };
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+  const handleInput = useCallback((key: string) => {
     if (!selectedCell || isSolved) return;
     const [r, c] = selectedCell;
 
     // Movimiento con flechas
-    if (e.key === 'ArrowUp') setSelectedCell([Math.max(0, r - 1), c]);
-    if (e.key === 'ArrowDown') setSelectedCell([Math.min(8, r + 1), c]);
-    if (e.key === 'ArrowLeft') setSelectedCell([r, Math.max(0, c - 1)]);
-    if (e.key === 'ArrowRight') setSelectedCell([r, Math.min(8, c + 1)]);
+    if (key === 'ArrowUp') { setSelectedCell([Math.max(0, r - 1), c]); return; }
+    if (key === 'ArrowDown') { setSelectedCell([Math.min(8, r + 1), c]); return; }
+    if (key === 'ArrowLeft') { setSelectedCell([r, Math.max(0, c - 1)]); return; }
+    if (key === 'ArrowRight') { setSelectedCell([r, Math.min(8, c + 1)]); return; }
+
+    // Toggle modo notas con la barra espaciadora
+    if (key === ' ' || key === 'Space') {
+      setIsNoteMode(prev => !prev);
+      return;
+    }
 
     const cell = grid[r][c];
     if (cell.initial) return; // No se puede editar iniciales
 
-    const num = parseInt(e.key);
+    const num = parseInt(key);
     if (num >= 1 && num <= 9) {
       pushHistory(grid);
       setGrid(prev => {
@@ -121,10 +155,37 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
           next[r][c].value = num;
           next[r][c].notes = new Set();
           next[r][c].isError = false; // Limpiar error al cambiar
+
+          // Limpiar el mismo número de las notas en la fila, columna y cuadrante
+          for (let i = 0; i < 9; i++) {
+            // Fila
+            if (i !== c && next[r][i].notes.has(num)) {
+              next[r][i] = { ...next[r][i], notes: new Set(next[r][i].notes) };
+              next[r][i].notes.delete(num);
+            }
+            // Columna
+            if (i !== r && next[i][c].notes.has(num)) {
+              next[i][c] = { ...next[i][c], notes: new Set(next[i][c].notes) };
+              next[i][c].notes.delete(num);
+            }
+          }
+          // Cuadrante
+          const startR = Math.floor(r / 3) * 3;
+          const startC = Math.floor(c / 3) * 3;
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+              const rr = startR + i;
+              const cc = startC + j;
+              if ((rr !== r || cc !== c) && next[rr][cc].notes.has(num)) {
+                next[rr][cc] = { ...next[rr][cc], notes: new Set(next[rr][cc].notes) };
+                next[rr][cc].notes.delete(num);
+              }
+            }
+          }
         }
         return next;
       });
-    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+    } else if (key === 'Backspace' || key === 'Delete') {
       pushHistory(grid);
       setGrid(prev => {
         const next = prev.map(row => [...row]);
@@ -136,6 +197,21 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
       });
     }
   }, [selectedCell, isNoteMode, grid, isSolved]);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    // Ctrl+Z para deshacer
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      handleUndo();
+      return;
+    }
+
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && selectedCell && !isSolved) {
+      e.preventDefault();
+    }
+
+    handleInput(e.key);
+  }, [handleUndo, handleInput, selectedCell, isSolved]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -151,9 +227,32 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
       for (let c = 0; c < 9; c++) {
         if (newGrid[r][c].value === null) {
           isComplete = false;
-        } else if (newGrid[r][c].value !== solutionGrid[r][c]) {
-          errors++;
         }
+      }
+    }
+
+    if (isComplete) {
+      for (let i = 0; i < 9; i++) {
+        const rowSet = new Set();
+        const colSet = new Set();
+        for (let j = 0; j < 9; j++) {
+          rowSet.add(newGrid[i][j].value);
+          colSet.add(newGrid[j][i].value);
+        }
+        if (rowSet.size !== 9) errors++;
+        if (colSet.size !== 9) errors++;
+      }
+      
+      for (let block = 0; block < 9; block++) {
+        const blockSet = new Set();
+        const startR = Math.floor(block / 3) * 3;
+        const startC = (block % 3) * 3;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            blockSet.add(newGrid[startR + r][startC + c].value);
+          }
+        }
+        if (blockSet.size !== 9) errors++;
       }
     }
 
@@ -167,6 +266,10 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
       setIsSolved(true);
       setModalCheck({ open: true, errors: 0, success: true });
       onSaveProgress(serialized, true);
+      // Actualizar puntos del usuario desde el backend
+      setTimeout(() => {
+        refreshUser();
+      }, 500);
     } else {
       setModalCheck({ open: true, errors, success: false });
       onSaveProgress(serialized, false);
@@ -205,31 +308,25 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
     setModalClear(false);
   };
 
-  const handleHint = () => {
-    onUseHint();
-    // Lógica básica de pista: revelar una celda aleatoria vacía o incorrecta
-    const emptyOrWrong = [];
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (!grid[r][c].initial && grid[r][c].value !== solutionGrid[r][c]) {
-          emptyOrWrong.push([r, c]);
-        }
-      }
-    }
-    if (emptyOrWrong.length > 0) {
-      const [r, c] = emptyOrWrong[Math.floor(Math.random() * emptyOrWrong.length)];
+  const handleHint = async () => {
+    if (!user || (user.saldo_pistas || 0) < 2) return;
+    
+    const serialized = grid.map(row => row.map(c => ({ ...c, notes: Array.from(c.notes) })));
+    const newGridData = await onUseHint(serialized);
+    
+    if (newGridData) {
       pushHistory(grid);
-      setGrid(prev => {
-        const next = [...prev.map(row => [...row])];
-        next[r][c].value = solutionGrid[r][c];
-        next[r][c].notes = new Set();
-        next[r][c].isError = false;
-        return next;
-      });
+      const restoredGrid = newGridData.map((row: any) => 
+        row.map((val: any) => ({ ...val, notes: new Set(val.notes || []) }))
+      );
+      setGrid(restoredGrid);
+      refreshUser();
     }
   };
 
   if (grid.length === 0) return null;
+
+  const isGridFull = grid.every(row => row.every(cell => cell.value !== null));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, mt: 2 }}>
@@ -281,26 +378,65 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
           </Box>
         </Box>
 
-        {/* Panel Central: Grilla */}
-        <Box sx={{ border: '2px solid #2B547E', display: 'inline-block', backgroundColor: 'white' }}>
-          {grid.map((row, r) => (
-            <Box key={r} sx={{ display: 'flex' }}>
-              {row.map((cell, c) => (
-                <Cell
-                  key={`${r}-${c}`}
-                  row={r}
-                  col={c}
-                  value={cell.value}
-                  notes={cell.notes}
-                  isInitial={cell.initial}
-                  isSelected={selectedCell?.[0] === r && selectedCell?.[1] === c}
-                  isError={cell.isError}
-                  onClick={() => handleCellClick(r, c)}
-                  onRightClick={() => setIsNoteMode(prev => !prev)}
-                />
-              ))}
-            </Box>
-          ))}
+        {/* Panel Central: Grilla y Numpad */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+          <Box sx={{ border: '2px solid #2B547E', display: 'flex', flexDirection: 'column', backgroundColor: '#2B547E', gap: '2px' }}>
+            {[0, 1, 2].map(blockRow => (
+              <Box key={blockRow} sx={{ display: 'flex', gap: '2px' }}>
+                {[0, 1, 2].map(blockCol => (
+                  <Box key={blockCol} sx={{ display: 'flex', flexDirection: 'column', backgroundColor: '#ddd', gap: '1px' }}>
+                    {[0, 1, 2].map(r => (
+                      <Box key={r} sx={{ display: 'flex', gap: '1px' }}>
+                        {[0, 1, 2].map(c => {
+                          const rowIdx = blockRow * 3 + r;
+                          const colIdx = blockCol * 3 + c;
+                          const cell = grid[rowIdx][colIdx];
+                          return (
+                            <Cell
+                              key={`${rowIdx}-${colIdx}`}
+                              row={rowIdx}
+                              col={colIdx}
+                              value={cell.value}
+                              notes={cell.notes}
+                              isInitial={cell.initial}
+                              isSelected={selectedCell?.[0] === rowIdx && selectedCell?.[1] === colIdx}
+                              isError={cell.isError}
+                              onClick={() => handleCellClick(rowIdx, colIdx)}
+                              onRightClick={() => setIsNoteMode(prev => !prev)}
+                            />
+                          );
+                        })}
+                      </Box>
+                    ))}
+                  </Box>
+                ))}
+              </Box>
+            ))}
+          </Box>
+
+          {/* Numpad para móviles */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, flexWrap: 'wrap', justifyContent: 'center', gap: 1, maxWidth: 350, mt: 1 }}>
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
+              <Button
+                key={num}
+                variant="outlined"
+                onClick={() => handleInput(num.toString())}
+                disabled={isSolved || !selectedCell}
+                sx={{ width: { xs: 48, sm: 55 }, height: { xs: 48, sm: 55 }, fontSize: { xs: '1.2rem', sm: '1.5rem' }, borderRadius: 2, minWidth: 0, borderColor: 'primary.light' }}
+              >
+                {num}
+              </Button>
+            ))}
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => handleInput('Backspace')}
+              disabled={isSolved || !selectedCell}
+              sx={{ width: { xs: 48, sm: 55 }, height: { xs: 48, sm: 55 }, borderRadius: 2, minWidth: 0 }}
+            >
+              <BackspaceIcon />
+            </Button>
+          </Box>
         </Box>
 
         {/* Panel Derecho: Controles Principales y Arcade */}
@@ -322,9 +458,9 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
         >
           {/* Controles de Acción (Top Right) */}
           <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, gap: 2 }}>
-            <Tooltip title="Comprobar">
+            <Tooltip title={!isGridFull ? "Completa todas las casillas" : "Comprobar"}>
               <span>
-                <IconButton color="primary" onClick={handleCheck} disabled={isSolved} sx={{ border: '1px solid', borderColor: 'primary.main' }}>
+                <IconButton color="primary" onClick={handleCheck} disabled={isSolved || !isGridFull} sx={{ border: '1px solid', borderColor: (isSolved || !isGridFull) ? 'action.disabled' : 'primary.main' }}>
                   <CheckCircleIcon />
                 </IconButton>
               </span>
@@ -332,7 +468,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
 
             <Tooltip title="Revelar">
               <span>
-                <IconButton color="secondary" onClick={() => setModalReveal(true)} disabled={isSolved} sx={{ border: '1px solid', borderColor: 'secondary.main' }}>
+                <IconButton color="secondary" onClick={() => setModalReveal(true)} disabled={isSolved} sx={{ border: '1px solid', borderColor: isSolved ? 'action.disabled' : 'secondary.main' }}>
                   <VisibilityIcon />
                 </IconButton>
               </span>
@@ -351,7 +487,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
 
             <Tooltip title="Deshacer (Undo)">
               <span>
-                <IconButton disabled={history.length === 0 || isSolved} onClick={handleUndo} sx={{ color: '#ff9800', border: '1px solid #ff9800' }}>
+                <IconButton disabled={history.length === 0 || isSolved} onClick={handleUndo} sx={{ color: (history.length === 0 || isSolved) ? 'action.disabled' : '#ff9800', border: '1px solid', borderColor: (history.length === 0 || isSolved) ? 'action.disabled' : '#ff9800' }}>
                   <UndoIcon />
                 </IconButton>
               </span>

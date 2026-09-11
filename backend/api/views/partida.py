@@ -29,6 +29,120 @@ class PartidaViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(usuario=self.request.user)
 
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        viejo_estado = instance.estado_partida
+        
+        nuevo_estado = serializer.validated_data.get('estado_partida', viejo_estado)
+        
+        if viejo_estado == 'en_progreso' and nuevo_estado == 'terminado':
+            grid = serializer.validated_data.get('estado_actual', {}).get('grid')
+            if not grid:
+                grid = instance.estado_actual.get('grid', [])
+                
+            solution = instance.juego.datos.get('solution')
+            if solution and grid:
+                es_valido = True
+                
+                for i in range(9):
+                    row_set = set()
+                    col_set = set()
+                    for j in range(9):
+                        try:
+                            row_set.add(grid[i][j].get('value'))
+                            col_set.add(grid[j][i].get('value'))
+                        except (IndexError, AttributeError, TypeError):
+                            pass
+                    if len(row_set) != 9 or len(col_set) != 9 or None in row_set or None in col_set:
+                        es_valido = False
+                        break
+                            
+                # Verificar que la grilla enviada respeta los números iniciales del juego
+                initial = instance.juego.datos.get('initial')
+                if es_valido and initial:
+                    for i in range(9):
+                        for j in range(9):
+                            try:
+                                if initial[i][j] != 0 and grid[i][j].get('value') != initial[i][j]:
+                                    es_valido = False
+                                    break
+                            except (IndexError, AttributeError, TypeError):
+                                es_valido = False
+                                break
+                        if not es_valido:
+                            break
+                            
+                if es_valido:
+                    for block in range(9):
+                        block_set = set()
+                        start_r = (block // 3) * 3
+                        start_c = (block % 3) * 3
+                        for r in range(3):
+                            for c in range(3):
+                                try:
+                                    block_set.add(grid[start_r + r][start_c + c].get('value'))
+                                except (IndexError, AttributeError, TypeError):
+                                    pass
+                        if len(block_set) != 9 or None in block_set:
+                            es_valido = False
+                            break
+
+                if es_valido:
+                    usuario = self.request.user
+                    usuario.saldo_pistas += 5
+                    usuario.save()
+                else:
+                    serializer.validated_data['estado_partida'] = 'en_progreso'
+            else:
+                serializer.validated_data['estado_partida'] = 'en_progreso'
+                
+        serializer.save()
+
+    @action(detail=True, methods=['post'])
+    def usar_pista(self, request, pk=None):
+        import random
+        partida = self.get_object()
+        usuario = request.user
+        
+        if usuario.saldo_pistas < 2:
+            return Response({'detail': 'No tienes suficientes puntos para una pista.'}, status=400)
+            
+        # Tomar la grilla del request, o usar la guardada si no la envían
+        grid = request.data.get('grid') or partida.estado_actual.get('grid')
+        if not grid:
+            return Response({'detail': 'No hay estado actual para usar pista.'}, status=400)
+            
+        solution = partida.juego.datos.get('solution')
+        if not solution:
+            return Response({'detail': 'El juego no tiene solución.'}, status=400)
+            
+        empty_or_wrong = []
+        for r in range(9):
+            for c in range(9):
+                try:
+                    val = grid[r][c].get('value')
+                    # Buscamos vacíos o valores incorrectos que no sean iniciales
+                    if val != solution[r][c] and not grid[r][c].get('initial'):
+                        empty_or_wrong.append((r, c))
+                except (IndexError, AttributeError, TypeError):
+                    pass
+                    
+        if not empty_or_wrong:
+            return Response({'detail': 'No hay casillas disponibles para dar pista.'}, status=400)
+            
+        r, c = random.choice(empty_or_wrong)
+        grid[r][c]['value'] = solution[r][c]
+        grid[r][c]['notes'] = []
+        grid[r][c]['isError'] = False
+        
+        partida.estado_actual['grid'] = grid
+        partida.save()
+        
+        usuario.saldo_pistas -= 2
+        usuario.save()
+        
+        return Response({'grid': grid, 'saldo_pistas': usuario.saldo_pistas, 'r': r, 'c': c})
+
     @action(detail=False, methods=['get'])
     def incompletas_arcade(self, request):
         partidas = self.get_queryset().filter(juego__modalidad='arcade', estado_partida='en_progreso').select_related('juego').order_by('-fecha_inicio')

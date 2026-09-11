@@ -103,6 +103,14 @@ CHANNEL_LAYERS = {
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5100',
+    'https://pwbc12kr-5100.brs.devtunnels.ms',
+    'https://pwbc12kr-8040.brs.devtunnels.ms',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:5100',
+    'https://pwbc12kr-5100.brs.devtunnels.ms',
+    'https://pwbc12kr-8040.brs.devtunnels.ms',
 ]
 
 

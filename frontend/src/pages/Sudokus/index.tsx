@@ -63,13 +63,30 @@ export default function Sudokus() {
     }
   };
 
-  const handleUseHint = async () => {
-    if (!user) return;
+  const handleUseHint = async (currentGrid: any[][]) => {
+    if (!user || !juego) return null;
     try {
-      // Mock de descontar puntos
-      console.log("Descontando 2 puntos por pista...");
+      let currentPartidaId = partidaId;
+      if (!currentPartidaId) {
+        const payload = {
+          juego: juego.id,
+          estado_actual: { grid: currentGrid },
+          estado_partida: 'en_progreso'
+        };
+        const res = await api.post(`/api/partidas/`, payload);
+        currentPartidaId = res.data.id;
+        setPartidaId(currentPartidaId);
+      } else {
+        await api.patch(`/api/partidas/${currentPartidaId}/`, {
+          estado_actual: { grid: currentGrid },
+          estado_partida: 'en_progreso'
+        });
+      }
+      const hintRes = await api.post(`/api/partidas/${currentPartidaId}/usar_pista/`);
+      return hintRes.data.grid;
     } catch (error) {
-      console.error(error);
+      console.error("Error al usar pista", error);
+      return null;
     }
   };
 
@@ -79,7 +96,7 @@ export default function Sudokus() {
         // Cargar juego cuando cambie la fecha o el estado de sesión
         useEffect(() => {
           fetchJuego(selectedDate);
-        }, [selectedDate, user]);
+        }, [selectedDate, user?.username]);
 
         if (loading) {
           return <CircularProgress sx={{ my: 10 }} />;

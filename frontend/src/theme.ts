@@ -21,6 +21,17 @@ const theme = createTheme({
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
   },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: `
+        html, body {
+          overflow-x: hidden;
+          width: 100%;
+          overscroll-behavior-x: none;
+        }
+      `,
+    },
+  },
 });
 
 export default theme;

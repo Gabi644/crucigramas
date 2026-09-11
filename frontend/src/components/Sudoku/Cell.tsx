@@ -13,17 +13,7 @@ interface SudokuCellProps {
 }
 
 export default function SudokuCell({ row, col, value, notes, isInitial, isSelected, isError, onClick, onRightClick }: SudokuCellProps) {
-  // Bordes gruesos para separar los cuadrantes 3x3
-  const borderRight = col % 3 === 2 && col !== 8 ? '2px solid #2B547E' : '1px solid #ddd';
-  const borderBottom = row % 3 === 2 && row !== 8 ? '2px solid #2B547E' : '1px solid #ddd';
-  const borderLeft = col === 0 ? '2px solid #2B547E' : 'none';
-  const borderTop = row === 0 ? '2px solid #2B547E' : 'none';
-
-  // Bordes exteriores completos si es la última fila/col
-  const finalBorderRight = col === 8 ? '2px solid #2B547E' : borderRight;
-  const finalBorderBottom = row === 8 ? '2px solid #2B547E' : borderBottom;
-
-  const hasThickBorder = col % 3 === 2 || row % 3 === 2 || col === 0 || row === 0 || col === 8 || row === 8;
+  // Bordes gestionados por el padre mediante gap
 
   return (
     <Box
@@ -39,14 +29,10 @@ export default function SudokuCell({ row, col, value, notes, isInitial, isSelect
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        borderRight: finalBorderRight,
-        borderBottom: finalBorderBottom,
-        borderLeft,
-        borderTop,
         backgroundColor: isError ? 'rgba(255, 0, 0, 0.1)' : isSelected ? 'rgba(43, 84, 126, 0.15)' : 'white',
         cursor: isInitial ? 'not-allowed' : 'pointer',
         position: 'relative',
-        zIndex: isSelected ? 3 : hasThickBorder ? 2 : 1,
+        zIndex: isSelected ? 3 : 1,
         transition: 'background-color 0.1s',
       }}
     >

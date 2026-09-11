@@ -26,7 +26,7 @@ def solve(grid):
                 return False
     return True
 
-def generate_sudoku(remove_count=56):
+def generate_sudoku(remove_count=48):
     grid = [[0 for _ in range(9)] for _ in range(9)]
     solve(grid)
     solution = [row[:] for row in grid]
