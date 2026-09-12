@@ -13,3 +13,7 @@ django-cors-headers
 python-dotenv
 Pillow
 requests
+google-genai
+pydantic
+celery
+django-celery-beat

@@ -10,8 +10,8 @@ export const getPartidaById = async (id: number) => {
   return response.data;
 };
 
-export const getIncompletasArcade = async () => {
-  const response = await api.get('/api/partidas/incompletas_arcade/');
+export const getIncompletasArcade = async (tipo: string = 'sudoku') => {
+  const response = await api.get(`/api/partidas/incompletas_arcade/?tipo=${tipo}`);
   return response.data;
 };
 

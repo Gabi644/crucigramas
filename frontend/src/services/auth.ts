@@ -20,7 +20,15 @@ export const loginWithGoogle = async (accessToken: string) => {
 export const checkAuthStatus = async (): Promise<User | null> => {
   try {
     const response = await api.get('/api/auth/user/');
-    return response.data;
+    const user = response.data;
+    
+    // Make the avatar URL relative so Vite proxy can route it locally, 
+    // bypassing Dev Tunnels warning pages
+    if (user && user.avatar) {
+      user.avatar = user.avatar.replace(/^https?:\/\/[^\/]+/, '');
+    }
+    
+    return user;
   } catch (error) {
     return null;
   }

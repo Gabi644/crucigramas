@@ -24,6 +24,24 @@ services:
       - 'db'
       - 'redis'
 
+  celery_worker:
+    build: './backend'
+    command: 'celery -A core worker -l INFO'
+    volumes:
+      - './backend:/app'
+    depends_on:
+      - 'db'
+      - 'redis'
+
+  celery_beat:
+    build: './backend'
+    command: 'celery -A core beat -l INFO --scheduler django_celery_beat.schedulers:DatabaseScheduler'
+    volumes:
+      - './backend:/app'
+    depends_on:
+      - 'db'
+      - 'redis'
+
   gateway:
     image: 'nginx:alpine'
     volumes:

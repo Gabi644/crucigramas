@@ -70,7 +70,7 @@ export default function Navbar() {
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Header */}
       <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2, bgcolor: '#f5f7fa' }}>
-        <Avatar src={user?.avatar || undefined} sx={{ width: 48, height: 48 }} />
+        <Avatar src={user?.avatar || undefined} sx={{ width: 48, height: 48 }} imgProps={{ referrerPolicy: 'no-referrer' }} />
         <Box>
           <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.dark' }}>
             {user ? (user.first_name || user.username) : 'Invitado'}
@@ -143,7 +143,7 @@ export default function Navbar() {
               textDecoration: 'none',
             }}
           >
-            Crucigramas.ar
+            Crucigrama.ar
           </Typography>
 
           <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, ml: 4, height: '100%' }}>
@@ -194,12 +194,13 @@ export default function Navbar() {
               </Typography>
             )}
             <IconButton onClick={user ? handleMenuOpen : handleOpenModal} sx={{ p: 0 }}>
-              <Avatar alt={user?.username || 'Avatar'} src={user?.avatar || undefined} sx={{ width: 32, height: 32, bgcolor: 'white', color: 'primary.main' }} />
+              <Avatar alt={user?.username || 'Avatar'} src={user?.avatar || undefined} sx={{ width: 32, height: 32, bgcolor: 'white', color: 'primary.main' }} imgProps={{ referrerPolicy: 'no-referrer' }} />
             </IconButton>
             <Menu
               anchorEl={anchorEl}
               open={Boolean(anchorEl)}
               onClose={handleMenuClose}
+              disableScrollLock
               transformOrigin={{ horizontal: 'right', vertical: 'top' }}
               anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
               slotProps={{
@@ -260,6 +261,7 @@ export default function Navbar() {
         open={modalOpen}
         onClose={handleCloseModal}
         closeAfterTransition
+        disableScrollLock
         slots={{ backdrop: Backdrop }}
         slotProps={{ backdrop: { timeout: 500 } }}
       >

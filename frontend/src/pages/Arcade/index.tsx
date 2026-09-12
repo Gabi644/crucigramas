@@ -13,6 +13,7 @@ export default function Arcade() {
   const [loading, setLoading] = useState(false);
   const [limitReached, setLimitReached] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
+  const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
   const { user } = useAuth();
 
   // Dialog de Continuar
@@ -44,7 +45,17 @@ export default function Arcade() {
       setJuego(data);
       setPartidaId(null);
       setSavedGrid(null);
-      setLimitReached(false);
+      
+      if (data.time_remaining !== undefined && data.time_remaining > 0) {
+        setLimitReached(true);
+        setLimitMessage("Debes esperar para generar otro juego.");
+        setTimeRemaining(data.time_remaining);
+        localStorage.setItem('sudoku_arcade_cooldown', (Date.now() + data.time_remaining * 1000).toString());
+      } else {
+        setLimitReached(false);
+        setTimeRemaining(null);
+        localStorage.removeItem('sudoku_arcade_cooldown');
+      }
       
       // Creamos una partida vacía silenciosamente para marcarlo como 'jugado/en progreso'
       // Así si piden nuevo juego, este ya cuenta como jugado.
@@ -63,6 +74,10 @@ export default function Arcade() {
       if (error.response?.data?.limit_reached) {
         setLimitReached(true);
         setLimitMessage(error.response?.data?.detail || "Se ha alcanzado el límite de juegos.");
+        if (error.response?.data?.time_remaining !== undefined) {
+          setTimeRemaining(error.response.data.time_remaining);
+          localStorage.setItem('sudoku_arcade_cooldown', (Date.now() + error.response.data.time_remaining * 1000).toString());
+        }
       } else {
         console.error("Error fetching arcade game", error);
       }
@@ -112,10 +127,44 @@ export default function Arcade() {
     }
   }, [juego]);
 
+  useEffect(() => {
+    if (timeRemaining !== null && timeRemaining > 0) {
+      const timer = setInterval(() => {
+        setTimeRemaining(prev => (prev !== null && prev > 0 ? prev - 1 : 0));
+      }, 1000);
+      return () => clearInterval(timer);
+    } else if (timeRemaining === 0) {
+      setLimitReached(false);
+      setTimeRemaining(null);
+      localStorage.removeItem('sudoku_arcade_cooldown');
+    }
+  }, [timeRemaining]);
+
+  const formatTime = (seconds: number) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+  };
+
   // Al cargar por primera vez
   useEffect(() => {
     const initArcade = async () => {
       if (!user) return;
+      
+      // Restaurar timer local
+      const savedCooldown = localStorage.getItem('sudoku_arcade_cooldown');
+      if (savedCooldown) {
+        const remaining = Math.floor((parseInt(savedCooldown) - Date.now()) / 1000);
+        if (remaining > 0) {
+          setTimeRemaining(remaining);
+          setLimitReached(true);
+          setLimitMessage("Debes esperar para generar otro juego.");
+        } else {
+          localStorage.removeItem('sudoku_arcade_cooldown');
+        }
+      }
+
       const inc = await fetchIncompletas();
       if (inc && inc.length > 0) {
         await loadPartidaIncompleta(inc[0].juego_id, inc[0].id);
@@ -164,10 +213,10 @@ export default function Arcade() {
         <Button variant="outlined" size="small" onClick={openContinuar} disabled={!hasIncomplete} sx={{ borderRadius: 8, fontWeight: 'bold' }}>
           Continuar
         </Button>
-        <Tooltip title={limitReached ? limitMessage : "Empezar un nuevo juego Arcade"} arrow>
+        <Tooltip title={limitReached && !timeRemaining ? limitMessage : "Empezar un nuevo juego Arcade"} arrow>
           <span>
             <Button variant="contained" size="small" color="secondary" onClick={fetchArcadeGame} disabled={limitReached || loading} sx={{ borderRadius: 8, fontWeight: 'bold' }}>
-              Nuevo Juego
+              Nuevo Juego {timeRemaining !== null && timeRemaining > 0 ? `(${formatTime(timeRemaining)})` : ''}
             </Button>
           </span>
         </Tooltip>

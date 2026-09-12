@@ -7,7 +7,7 @@ import StarIcon from '@mui/icons-material/Star';
 import AdPlaceholder from '../../components/AdPlaceholder';
 
 const GAMES = [
-  { title: 'Crucigramas', desc: 'Pon a prueba tu vocabulario y cultura general con nuestros crucigramas diarios.', icon: <BorderAllIcon sx={{ fontSize: 40 }} />, path: '/crucigramas', active: false },
+  { title: 'Crucigramas', desc: 'Pon a prueba tu vocabulario y cultura general con nuestros crucigramas diarios.', icon: <BorderAllIcon sx={{ fontSize: 40 }} />, path: '/crucigramas', active: true },
   { title: 'Sudokus', desc: 'Resuelve el clásico puzle numérico. Entrena tu lógica diariamente.', icon: <AppsIcon sx={{ fontSize: 40 }} />, path: '/sudokus', active: true },
   { title: 'Autodefinidos', desc: 'Descubre las palabras guiándote por las definiciones dentro de la misma grilla.', icon: <AbcIcon sx={{ fontSize: 40 }} />, path: '/autodefinidos', active: false },
   { title: 'Especiales', desc: 'Desafíos únicos y variantes temáticas divertidas para los más expertos.', icon: <StarIcon sx={{ fontSize: 40 }} />, path: '/especiales', active: false },
@@ -29,7 +29,7 @@ export default function Home() {
         <Box sx={{ flex: { xs: 1, lg: '0 1 auto' }, width: '100%', maxWidth: 1200, mx: 'auto', display: 'flex', flexDirection: 'column', textAlign: 'center', my: { xs: 2, lg: 6 } }}>
           
           <Typography variant='h3' component='h1' gutterBottom color='primary.dark' sx={{ fontWeight: 'bold' }}>
-            Bienvenido a Crucigramas.ar
+            Bienvenido a Crucigrama.ar
           </Typography>
           <Typography variant='h6' color='text.secondary' sx={{ mb: 6, fontWeight: 400 }}>
             Entrena tu mente diariamente con nuestros juegos clásicos.

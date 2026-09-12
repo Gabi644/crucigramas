@@ -1,9 +1,11 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { ThemeProvider, CssBaseline } from '@mui/material';
+import { ThemeProvider, CssBaseline, Box } from '@mui/material';
 import theme from './theme';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import Home from './pages/Home';
 import Crucigramas from './pages/Crucigramas';
+import CrucigramasArcade from './pages/Crucigramas/Arcade';
 import Sudokus from './pages/Sudokus';
 import Autodefinidos from './pages/Autodefinidos';
 import Especiales from './pages/Especiales';
@@ -20,15 +22,21 @@ function App() {
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <BrowserRouter>
-            <Navbar />
-            <Routes>
-              <Route path='/' element={<Home />} />
-              <Route path='/crucigramas' element={<Crucigramas />} />
-              <Route path='/sudokus' element={<Sudokus />} />
-              <Route path='/sudokus/arcade' element={<Arcade />} />
-              <Route path='/autodefinidos' element={<Autodefinidos />} />
-              <Route path='/especiales' element={<Especiales />} />
-            </Routes>
+            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+              <Navbar />
+              <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                <Routes>
+                  <Route path='/' element={<Home />} />
+                  <Route path='/crucigramas' element={<Crucigramas />} />
+                  <Route path='/crucigramas/arcade' element={<CrucigramasArcade />} />
+                  <Route path='/sudokus' element={<Sudokus />} />
+                  <Route path='/sudokus/arcade' element={<Arcade />} />
+                  <Route path='/autodefinidos' element={<Autodefinidos />} />
+                  <Route path='/especiales' element={<Especiales />} />
+                </Routes>
+              </Box>
+              <Footer />
+            </Box>
           </BrowserRouter>
         </ThemeProvider>
       </AuthProvider>
