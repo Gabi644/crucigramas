@@ -18,8 +18,6 @@ class LoteDefiniciones(BaseModel):
 
 class GeneradorCrucigrama:
     MODELOS_FALLBACK = [
-        'gemini-3.8-flash',
-        'gemini-3.7-flash',
         'gemini-3.6-flash',
         'gemini-3.5-flash',
         'gemini-3.5-flash-lite',
@@ -137,7 +135,10 @@ class CrucigramaGridGenerator:
             
             unplaced = words.copy()
             if attempt > 0:
+                import random
                 random.shuffle(unplaced)
+                
+            if not unplaced: break
             
             first = unplaced.pop(0)
             self._place_word(first['palabra'], 0, 0, 'H', first['pista'])
@@ -145,13 +146,41 @@ class CrucigramaGridGenerator:
             progress = True
             while progress and unplaced:
                 progress = False
-                for w in unplaced[:]:
-                    placed = self._try_place(w)
-                    if placed:
-                        unplaced.remove(w)
+                for w_obj in unplaced[:]:
+                    palabra = w_obj['palabra']
+                    pista = w_obj['pista']
+                    best_placement = None
+                    min_distance = 9999
+                    
+                    # Probar todas las intersecciones posibles (Algo 3: Centrado Compacto)
+                    for pw in self.placed_words:
+                        for i, char in enumerate(palabra):
+                            for j, p_char in enumerate(pw['word']):
+                                if char == p_char:
+                                    if pw['direction'] == 'H':
+                                        r = pw['row'] - i
+                                        c = pw['col'] + j
+                                        if self._can_place(palabra, r, c, 'V'):
+                                            dist = abs(r + len(palabra)/2) + abs(c)
+                                            if dist < min_distance:
+                                                min_distance = dist
+                                                best_placement = (palabra, r, c, 'V', pista)
+                                    else:
+                                        r = pw['row'] + j
+                                        c = pw['col'] - i
+                                        if self._can_place(palabra, r, c, 'H'):
+                                            dist = abs(r) + abs(c + len(palabra)/2)
+                                            if dist < min_distance:
+                                                min_distance = dist
+                                                best_placement = (palabra, r, c, 'H', pista)
+                                                
+                    if best_placement:
+                        self._place_word(*best_placement)
+                        unplaced.remove(w_obj)
                         progress = True
                         if len(self.placed_words) >= target_total:
                             break
+                            
                 if len(self.placed_words) >= target_total:
                     break
                     
@@ -208,7 +237,6 @@ class CrucigramaGridGenerator:
             return False
 
         if direction == 'H':
-            # Check cell before and after (we still want the word to be distinct at its ends)
             if self.grid.get((row, col - 1)) is not None: return False
             if self.grid.get((row, col + len(word))) is not None: return False
             

@@ -118,12 +118,35 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
     });
   }, [isSolved]);
 
+  const selectValidCell = (r: number, c: number, preferredDirection?: 'H' | 'V') => {
+    const hasH = across.some((clue: Clue) => r === clue.row && c >= clue.col && c < clue.col + clue.length);
+    const hasV = down.some((clue: Clue) => c === clue.col && r >= clue.row && r < clue.row + clue.length);
+
+    let newDir = direction;
+    if (preferredDirection) {
+      if (preferredDirection === 'H' && hasH) newDir = 'H';
+      else if (preferredDirection === 'V' && hasV) newDir = 'V';
+      else if (hasH) newDir = 'H';
+      else if (hasV) newDir = 'V';
+    } else {
+      if (direction === 'H' && !hasH && hasV) newDir = 'V';
+      if (direction === 'V' && !hasV && hasH) newDir = 'H';
+    }
+    
+    setSelectedCell([r, c]);
+    setDirection(newDir);
+  };
+
   const handleCellClick = (r: number, c: number) => {
     if (isSolved || solutionLayout[r][c] === 0) return;
     if (selectedCell && selectedCell[0] === r && selectedCell[1] === c) {
-      setDirection(prev => prev === 'H' ? 'V' : 'H');
+      const hasH = across.some((clue: Clue) => r === clue.row && c >= clue.col && c < clue.col + clue.length);
+      const hasV = down.some((clue: Clue) => c === clue.col && r >= clue.row && r < clue.row + clue.length);
+      if (hasH && hasV) {
+        setDirection(prev => prev === 'H' ? 'V' : 'H');
+      }
     } else {
-      setSelectedCell([r, c]);
+      selectValidCell(r, c);
     }
   };
 
@@ -136,7 +159,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
       r += step;
     }
     if (r >= 0 && r < rows && c >= 0 && c < cols && solutionLayout[r][c] !== 0) {
-      setSelectedCell([r, c]);
+      selectValidCell(r, c, direction);
     }
   };
 
@@ -145,23 +168,27 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
     const [r, c] = selectedCell;
 
     if (key === 'ArrowUp') {
-      const nr = Math.max(0, r - 1);
-      if (solutionLayout[nr][c] !== 0) { setSelectedCell([nr, c]); setDirection('V'); }
+      let nr = r - 1;
+      while (nr >= 0 && solutionLayout[nr][c] === 0) nr--;
+      if (nr >= 0) { selectValidCell(nr, c, 'V'); }
       return;
     }
     if (key === 'ArrowDown') {
-      const nr = Math.min(rows - 1, r + 1);
-      if (solutionLayout[nr][c] !== 0) { setSelectedCell([nr, c]); setDirection('V'); }
+      let nr = r + 1;
+      while (nr < rows && solutionLayout[nr][c] === 0) nr++;
+      if (nr < rows) { selectValidCell(nr, c, 'V'); }
       return;
     }
     if (key === 'ArrowLeft') {
-      const nc = Math.max(0, c - 1);
-      if (solutionLayout[r][nc] !== 0) { setSelectedCell([r, nc]); setDirection('H'); }
+      let nc = c - 1;
+      while (nc >= 0 && solutionLayout[r][nc] === 0) nc--;
+      if (nc >= 0) { selectValidCell(r, nc, 'H'); }
       return;
     }
     if (key === 'ArrowRight') {
-      const nc = Math.min(cols - 1, c + 1);
-      if (solutionLayout[r][nc] !== 0) { setSelectedCell([r, nc]); setDirection('H'); }
+      let nc = c + 1;
+      while (nc < cols && solutionLayout[r][nc] === 0) nc++;
+      if (nc < cols) { selectValidCell(r, nc, 'H'); }
       return;
     }
 
@@ -256,7 +283,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
 
   if (grid.length === 0) return null;
 
-  const isGridFull = grid.every((row, r) => 
+  const isGridFull = grid.every((row, r) =>
     row.every((cell, c) => solutionLayout[r][c] === 0 || cell.value !== null)
   );
 
@@ -366,8 +393,24 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
         </Box>
       </Box>
 
+      {/* Active Clue Bar */}
+      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1, minHeight: '24px', width: '100%', maxWidth: 600 }}>
+        {activeClue ? (
+          <Paper elevation={2} sx={{ p: 0.5, px: 3, width: '100%', bgcolor: '#e3f2fd', display: 'flex', gap: 2, alignItems: 'center', borderRadius: 2, border: '1px solid #90caf9' }}>
+            <Typography variant="h6" color="primary.dark" sx={{ fontWeight: 'bold', minWidth: '50px' }}>
+              {activeClue.number}{direction === 'H' ? 'H' : 'V'}
+            </Typography>
+            <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '1rem', color: '#0d47a1' }}>
+              {activeClue.clue}
+            </Typography>
+          </Paper>
+        ) : (
+          <Box sx={{ minHeight: '64px' }} />
+        )}
+      </Box>
+
       {/* Clues Section */}
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, mt: 4, width: '100%', maxWidth: 900 }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, mt: 1, width: '100%', maxWidth: 900 }}>
         <Box sx={{ flex: 1 }}>
           <Paper elevation={0} sx={{ p: 2, bgcolor: '#f8f9fa', borderRadius: 2, height: '100%' }}>
             <Typography variant="h6" color="primary.dark" sx={{ mb: 2, fontWeight: 'bold' }}>Horizontales</Typography>

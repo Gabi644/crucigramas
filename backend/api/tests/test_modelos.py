@@ -8,7 +8,7 @@ Usuario = get_user_model()
 def test_creacion_usuario():
     usuario = Usuario.objects.create_user(username='testuser', password='password123')
     assert usuario.saldo_pistas == 0
-    assert usuario.avatar is None
+    assert not usuario.avatar
 
 @pytest.mark.django_db
 def test_creacion_juego():
