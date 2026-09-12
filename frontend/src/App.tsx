@@ -3,6 +3,7 @@ import { ThemeProvider, CssBaseline, Box } from '@mui/material';
 import theme from './theme';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import MobileAdAnchor from './components/AdPlaceholder/MobileAdAnchor';
 import Home from './pages/Home';
 import Crucigramas from './pages/Crucigramas';
 import CrucigramasArcade from './pages/Crucigramas/Arcade';
@@ -22,7 +23,7 @@ function App() {
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <BrowserRouter>
-            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', pb: { xs: '60px', md: 0 } }}>
               <Navbar />
               <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                 <Routes>
@@ -37,6 +38,7 @@ function App() {
               </Box>
               <Footer />
             </Box>
+            <MobileAdAnchor />
           </BrowserRouter>
         </ThemeProvider>
       </AuthProvider>
