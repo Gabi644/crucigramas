@@ -24,6 +24,7 @@ services:
     volumes:
       - './backend:/app'
       - 'django_static:/app/staticfiles'
+      - 'django_media:/app/media'
     depends_on:
       - db
       - redis
@@ -74,6 +75,7 @@ services:
       - './nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro'
       - 'frontend_dist:/usr/share/nginx/html:ro'
       - 'django_static:/app/staticfiles:ro'
+      - 'django_media:/app/media:ro'
       - './certbot/conf:/etc/letsencrypt'
       - './certbot/www:/var/www/certbot'
     ports:
@@ -94,3 +96,4 @@ volumes:
   postgres_data:
   frontend_dist:
   django_static:
+  django_media:
