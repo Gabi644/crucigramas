@@ -18,7 +18,7 @@ export default function Home() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 64px)', position: 'relative' }}>
-      <Box sx={{ flexGrow: 1, display: 'flex', alignItems: { xs: 'flex-start', lg: 'center' }, width: '100%', px: { xs: 2, lg: 8, xl: 12 }, py: 4 }}>
+      <Box sx={{ flexGrow: 1, display: 'flex', alignItems: { xs: 'flex-start', lg: 'center' }, gap: { lg: 6, xl: 10 }, width: '100%', px: { xs: 2, lg: 4, xl: 8 }, py: 4 }}>
         
         {/* Ad Izquierdo */}
         <Box sx={{ flex: 1, display: { xs: 'none', lg: 'flex' }, justifyContent: 'flex-start' }}>
@@ -35,9 +35,18 @@ export default function Home() {
             Entrena tu mente diariamente con nuestros juegos clásicos.
           </Typography>
 
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center' }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { 
+              xs: '1fr', 
+              sm: 'repeat(2, 1fr)', 
+              xl: 'repeat(4, 1fr)' 
+            }, 
+            gap: 3, 
+            width: '100%' 
+          }}>
             {GAMES.map((game, index) => (
-              <Box key={index} sx={{ width: { xs: '100%', sm: 'calc(50% - 12px)', md: 'calc(25% - 18px)' } }}>
+              <Box key={index} sx={{ height: '100%' }}>
                 <Card 
                   elevation={game.active ? 3 : 1}
                   sx={{ 
@@ -58,8 +67,8 @@ export default function Home() {
                     disabled={!game.active}
                     sx={{ height: '100%', p: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
                   >
-                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', mb: 2 }}>
-                      <Box sx={{ color: game.active ? 'primary.main' : 'text.secondary', mr: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', mb: 2, gap: 1 }}>
+                      <Box sx={{ color: game.active ? 'primary.main' : 'text.secondary' }}>
                         {game.icon}
                       </Box>
                       <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'text.primary', flexGrow: 1, textAlign: 'left' }}>
