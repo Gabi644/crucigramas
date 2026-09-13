@@ -1,0 +1,36 @@
+# Etapa 1: Construcción (Build)
+FROM node:18-alpine AS build
+
+WORKDIR /app
+
+# Copiar dependencias y configuraciones
+COPY package*.json ./
+RUN npm install
+
+# Copiar el código fuente
+COPY . .
+
+# Inyectar las variables de entorno de producción al build (Vite requiere esto al compilar)
+# Nota: Pasaremos esto desde el docker-compose.prod.yml con 'args'
+ARG VITE_API_URL
+ARG VITE_GOOGLE_CLIENT_ID
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
+# Compilar la aplicación a archivos estáticos puros
+RUN npm run build
+
+# Etapa 2: No necesitamos servidor porque Nginx será el Gateway global.
+# Solo extraemos los archivos generados.
+# Para esto usamos una imagen muy ligera (scratch o alpine) que solo guarda el volumen
+FROM alpine:latest
+
+WORKDIR /frontend_dist
+
+# Copiar los archivos construidos de la etapa anterior
+COPY --from=build /app/dist /frontend_dist
+
+# Usamos un comando infinito ligero para mantener el contenedor vivo si fuera necesario, 
+# o Nginx los montará usando 'volumes_from' o mapeo directo de volumen.
+# En la nueva arquitectura, un Entrypoint simple copiará los datos al volumen compartido.
+CMD ["sh", "-c", "cp -r /frontend_dist/* /shared_volume/ && echo 'Frontend copiado exitosamente' && trap : TERM INT; sleep infinity & wait"]

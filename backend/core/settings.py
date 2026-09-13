@@ -26,12 +26,12 @@ GOOGLE_API_KEY = os.environ.get('GOOGLE_API_KEY', '')
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-)%9i8ugu!9mp_)4h=))4x421zl_m6x@r+3#odo+oity7w0@_u='
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-)%9i8ugu!9mp_)4h=))4x421zl_m6x@r+3#odo+oity7w0@_u=')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
@@ -105,17 +105,9 @@ CHANNEL_LAYERS = {
 }
 
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5100',
-    'https://pwbc12kr-5100.brs.devtunnels.ms',
-    'https://pwbc12kr-8040.brs.devtunnels.ms',
-]
+CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:5100,https://pwbc12kr-5100.brs.devtunnels.ms,https://pwbc12kr-8040.brs.devtunnels.ms').split(',')
 
-CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:5100',
-    'https://pwbc12kr-5100.brs.devtunnels.ms',
-    'https://pwbc12kr-8040.brs.devtunnels.ms',
-]
+CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS', 'http://localhost:5100,https://pwbc12kr-5100.brs.devtunnels.ms,https://pwbc12kr-8040.brs.devtunnels.ms').split(',')
 
 
 # Database
@@ -124,11 +116,11 @@ CSRF_TRUSTED_ORIGINS = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'crucigramas_db',
-        'USER': 'postgres',
-        'PASSWORD': 'postgres_password',
-        'HOST': 'db',
-        'PORT': '5432',
+        'NAME': os.environ.get('POSTGRES_DB', 'crucigramas_db'),
+        'USER': os.environ.get('POSTGRES_USER', 'postgres'),
+        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'postgres_password'),
+        'HOST': os.environ.get('POSTGRES_HOST', 'db'),
+        'PORT': os.environ.get('POSTGRES_PORT', '5432'),
     }
 }
 

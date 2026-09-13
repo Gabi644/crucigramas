@@ -1,0 +1,96 @@
+services:
+  db:
+    image: 'postgres:15'
+    environment:
+      POSTGRES_DB: '${POSTGRES_DB}'
+      POSTGRES_USER: '${POSTGRES_USER}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+    volumes:
+      - 'postgres_data:/var/lib/postgresql/data'
+    restart: always
+
+  redis:
+    image: 'redis:alpine'
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # Daphne como servidor de producción ASGI
+    command: 'daphne -b 0.0.0.0 -p 8040 core.asgi:application'
+    env_file:
+      - .env
+    volumes:
+      - './backend:/app'
+      - 'django_static:/app/staticfiles'
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: 'celery -A core worker -l INFO'
+    env_file:
+      - .env
+    volumes:
+      - './backend:/app'
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: 'celery -A core beat -l INFO --scheduler django_celery_beat.schedulers:DatabaseScheduler'
+    env_file:
+      - .env
+    volumes:
+      - './backend:/app'
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: '${VITE_API_URL}'
+        VITE_GOOGLE_CLIENT_ID: '${VITE_GOOGLE_CLIENT_ID}'
+    volumes:
+      - 'frontend_dist:/shared_volume'
+    restart: "no" # Solo corre una vez para compilar y copiar los estáticos
+
+  gateway:
+    image: 'nginx:alpine'
+    volumes:
+      - './nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro'
+      - 'frontend_dist:/usr/share/nginx/html:ro'
+      - 'django_static:/app/staticfiles:ro'
+      # - './certbot/conf:/etc/letsencrypt' # Descomentar cuando Certbot esté listo
+      # - './certbot/www:/var/www/certbot'
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      - backend
+      - frontend
+    restart: always
+
+  # certbot:
+  #   image: certbot/certbot
+  #   volumes:
+  #     - './certbot/conf:/etc/letsencrypt'
+  #     - './certbot/www:/var/www/certbot'
+
+volumes:
+  postgres_data:
+  frontend_dist:
+  django_static:
