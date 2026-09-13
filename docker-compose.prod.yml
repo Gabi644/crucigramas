@@ -74,8 +74,8 @@ services:
       - './nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro'
       - 'frontend_dist:/usr/share/nginx/html:ro'
       - 'django_static:/app/staticfiles:ro'
-      # - './certbot/conf:/etc/letsencrypt' # Descomentar cuando Certbot esté listo
-      # - './certbot/www:/var/www/certbot'
+      - './certbot/conf:/etc/letsencrypt'
+      - './certbot/www:/var/www/certbot'
     ports:
       - '80:80'
       - '443:443'
