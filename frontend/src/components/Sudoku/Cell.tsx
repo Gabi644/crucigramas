@@ -12,7 +12,7 @@ interface SudokuCellProps {
   onRightClick?: () => void;
 }
 
-export default function SudokuCell({ row, col, value, notes, isInitial, isSelected, isError, onClick, onRightClick }: SudokuCellProps) {
+export default function SudokuCell({ value, notes, isInitial, isSelected, isError, onClick, onRightClick }: SudokuCellProps) {
   // Bordes gestionados por el padre mediante gap
 
   return (

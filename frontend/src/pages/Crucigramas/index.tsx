@@ -83,7 +83,7 @@ export default function Crucigramas() {
           estado_partida: 'en_progreso'
         });
       }
-      const hintGrid = await usarPista(currentPartidaId);
+      const hintGrid = await usarPista(currentPartidaId as number);
       return hintGrid;
     } catch (error) {
       console.error("Error al usar pista", error);

@@ -1,4 +1,4 @@
-import { Box, Typography, Card, CardContent, CardActionArea, Grid, Chip, Button } from '@mui/material';
+import { Box, Typography, Card, CardContent, CardActionArea, Chip } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import AppsIcon from '@mui/icons-material/Apps';
 import BorderAllIcon from '@mui/icons-material/BorderAll';
@@ -35,9 +35,9 @@ export default function Home() {
             Entrena tu mente diariamente con nuestros juegos clásicos.
           </Typography>
 
-          <Grid container spacing={3} justifyContent="center">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center' }}>
             {GAMES.map((game, index) => (
-              <Grid item xs={12} sm={6} md={3} key={index}>
+              <Box key={index} sx={{ width: { xs: '100%', sm: 'calc(50% - 12px)', md: 'calc(25% - 18px)' } }}>
                 <Card 
                   elevation={game.active ? 3 : 1}
                   sx={{ 
@@ -76,9 +76,9 @@ export default function Home() {
                     </CardContent>
                   </CardActionArea>
                 </Card>
-              </Grid>
+              </Box>
             ))}
-          </Grid>
+          </Box>
         </Box>
 
         {/* Ad Derecho */}
