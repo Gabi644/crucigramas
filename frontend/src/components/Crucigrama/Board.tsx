@@ -267,7 +267,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
 
   const handleClear = () => {
     pushHistory(grid);
-    const newGrid = grid.map((row, r) => row.map((cell, c) => ({ value: null, isError: false })));
+    const newGrid = grid.map(row => row.map(() => ({ value: null, isError: false })));
     setGrid(newGrid);
     setIsSolved(false);
     setModalClear(false);
