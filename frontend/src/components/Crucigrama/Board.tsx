@@ -360,7 +360,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
             bottom: 0,
             display: 'flex',
             flexDirection: { xs: 'row', md: 'column' },
-            justifyContent: 'flex-end',
+            justifyContent: { xs: 'flex-start', md: 'flex-end' },
             alignItems: { xs: 'center', md: 'flex-end' },
             py: { xs: 1, md: 1 },
             pr: { md: 3 },

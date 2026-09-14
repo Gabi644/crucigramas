@@ -16,8 +16,8 @@ export default function Cell({ isBlack, value, number, isSelected, isWordSelecte
   if (isBlack) {
     return (
       <Box sx={{
-        width: { xs: 18, sm: 22, md: 26 },
-        height: { xs: 18, sm: 22, md: 26 },
+        width: { xs: 20, sm: 22, md: 26 },
+        height: { xs: 20, sm: 22, md: 26 },
         backgroundColor: '#000',
         border: '1px solid #333'
       }} />
@@ -37,8 +37,8 @@ export default function Cell({ isBlack, value, number, isSelected, isWordSelecte
     <Box
       onClick={onClick}
       sx={{
-        width: { xs: 18, sm: 22, md: 26 },
-        height: { xs: 18, sm: 22, md: 26 },
+        width: { xs: 20, sm: 22, md: 26 },
+        height: { xs: 20, sm: 22, md: 26 },
         backgroundColor: bgColor,
         border: '1px solid #999',
         display: 'flex',
