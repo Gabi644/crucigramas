@@ -42,20 +42,16 @@ def generate_daily_games():
 
     # 2. Crucigrama
     if not Juego.objects.filter(tipo='crucigrama', modalidad='diario', fecha_publicacion=target_date).exists():
-        pdf_paths = [
-            os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent1.pdf'),
-            os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent2.pdf')
-        ]
-        pdf_paths = [p for p in pdf_paths if os.path.exists(p)]
+        csv_path = os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent.csv')
         
-        if not pdf_paths:
-            logger.warning("No PDF files found for AI generation. Crucigrama skipped.")
+        if not os.path.exists(csv_path):
+            logger.warning("No ent.csv file found for AI generation. Crucigrama skipped.")
             return
 
         try:
             generador_ia = GeneradorCrucigrama()
             grid_gen = CrucigramaGridGenerator()
-            words_with_clues, _ = generador_ia.generar_diccionario_diario(pdf_paths)
+            words_with_clues, _ = generador_ia.generar_diccionario_diario(csv_path)
             
             if words_with_clues:
                 grid_data = grid_gen.generate(words_with_clues, target_total=64)

@@ -34,79 +34,130 @@ class GeneradorCrucigrama:
         self.client = genai.Client(api_key=settings.GOOGLE_API_KEY)
         self.current_model_index = 0
 
-    def generar_diccionario_diario(self, rutas_pdfs: List[str]) -> Tuple[List[Dict[str, str]], Dict[str, Any]]:
-        archivos_subidos = []
-        try:
-            for ruta in rutas_pdfs:
-                archivo = self.client.files.upload(file=ruta)
-                archivos_subidos.append(archivo)
-        except Exception as e:
-            logger.error(f"Error subiendo archivos a Gemini: {e}")
-            raise
-
-        prompt = '''
-        Eres un experto creador de crucigramas y autodefinidos.
-        Analiza detenidamente el estilo, tono, humor y dificultad de las definiciones en los documentos adjuntos.
-        Genera una lista de entre 80 y 120 palabras nuevas con sus respectivas pistas, imitando exactamente ese estilo.
+    def generar_diccionario_diario(self, ruta_csv: str, is_arcade: bool = False) -> Tuple[List[Dict[str, str]], Dict[str, Any]]:
+        import csv
+        import random
         
-        REGLA ESTRICTA: NO generes ninguna estructura de grilla ni coordenadas espaciales. 
-        Tu única tarea es proveer la materia prima (palabras y pistas).
-        '''
+        csv_pairs = []
+        try:
+            with open(ruta_csv, mode='r', encoding='utf-8-sig') as f:
+                reader = csv.reader(f, delimiter=';')
+                # Check header
+                first_row = next(reader, None)
+                if first_row and not (first_row[0].strip().upper() == 'PALABRA' and first_row[1].strip().lower() == 'definicion'):
+                    csv_pairs.append({
+                        "palabra": first_row[0].strip().upper(),
+                        "pista": first_row[1].strip()
+                    })
+                for row in reader:
+                    if len(row) >= 2:
+                        csv_pairs.append({
+                            "palabra": row[0].strip().upper(),
+                            "pista": row[1].strip()
+                        })
+        except Exception as e:
+            logger.error(f"Error reading CSV {ruta_csv}: {e}")
+            raise
+            
+        if not csv_pairs:
+            raise ValueError("CSV is empty or invalid.")
+            
+        random.shuffle(csv_pairs)
+        
+        if is_arcade:
+            # For Arcade, we need it to be FAST.
+            total_needed = 200
+            # 40% CSV (80 words), 60% AI (120 words) as requested
+            csv_count = min(len(csv_pairs), 80)
+            selected_csv = csv_pairs[:csv_count]
+            ai_count = total_needed - csv_count
+        else:
+            # For Daily (background task), we want a large pool of 600
+            total_needed = 600
+            # Max 60% of 600 = 360. Random proportion between 0.0 and 0.60
+            proportion = random.uniform(0.0, 0.60)
+            csv_count = int(total_needed * proportion)
+            csv_count = min(csv_count, len(csv_pairs))
+            selected_csv = csv_pairs[:csv_count]
+            ai_count = total_needed - csv_count
+        
+        # Context examples for Gemini
+        context_examples = random.sample(csv_pairs, min(len(csv_pairs), 50))
+        context_str = "\n".join([f"{ex['palabra']}; {ex['pista']}" for ex in context_examples])
+        
+        ai_generated = []
+        total_tokens = {'prompt_tokens': 0, 'total_tokens': 0}
+        
+        logger.info(f"Using {csv_count} words from CSV, requesting {ai_count} from AI.")
+        
+        while len(ai_generated) < ai_count:
+            batch_size = min(100, ai_count - len(ai_generated))
+            
+            prompt = f'''
+            Eres un experto creador de crucigramas y autodefinidos.
+            Genera exactamente {batch_size} palabras nuevas con sus respectivas pistas, imitando el estilo, tono, humor y dificultad de las siguientes definiciones de ejemplo.
+            
+            EJEMPLOS:
+            {context_str}
+            
+            REGLA ESTRICTA: NO generes ninguna estructura de grilla ni coordenadas espaciales. 
+            Tu única tarea es proveer la materia prima (palabras y pistas). Las palabras deben estar en MAYÚSCULAS sin espacios ni caracteres especiales.
+            NO repitas palabras que estén en los EJEMPLOS.
+            '''
 
-        last_exception = None
-        for i in range(self.current_model_index, len(self.MODELOS_FALLBACK)):
-            model_name = self.MODELOS_FALLBACK[i]
-            try:
-                response = self.client.models.generate_content(
-                    model=model_name,
-                    contents=[*archivos_subidos, prompt],
-                    config=types.GenerateContentConfig(
-                        response_mime_type='application/json',
-                        response_schema=LoteDefiniciones,
+            last_exception = None
+            batch_success = False
+            
+            for i in range(self.current_model_index, len(self.MODELOS_FALLBACK)):
+                model_name = self.MODELOS_FALLBACK[i]
+                try:
+                    response = self.client.models.generate_content(
+                        model=model_name,
+                        contents=[prompt],
+                        config=types.GenerateContentConfig(
+                            response_mime_type='application/json',
+                            response_schema=LoteDefiniciones,
+                        )
                     )
-                )
-                
-                token_usage = {}
-                if response.usage_metadata:
-                    token_usage = {
-                        'prompt_tokens': response.usage_metadata.prompt_token_count,
-                        'total_tokens': response.usage_metadata.total_token_count
-                    }
-                
-                content = response.text
-                if not content:
-                    raise ValueError('Respuesta vacía del modelo.')
                     
-                datos = json.loads(content)
-                lote_validado = LoteDefiniciones(**datos)
-                
-                logger.info(f'Modelo {model_name} generó {len(lote_validado.definiciones)} palabras exitosamente.')
-                self.current_model_index = i
-                
-                for archivo in archivos_subidos:
-                    self.client.files.delete(name=archivo.name)
+                    if response.usage_metadata:
+                        total_tokens['prompt_tokens'] += getattr(response.usage_metadata, 'prompt_token_count', 0)
+                        total_tokens['total_tokens'] += getattr(response.usage_metadata, 'total_token_count', 0)
                     
-                return [def_obj.model_dump() for def_obj in lote_validado.definiciones], token_usage
-                
-            except Exception as e:
-                last_exception = e
-                error_msg = str(e).lower()
-                is_429 = '429' in error_msg or 'quota' in error_msg or '503' in error_msg
-                
-                if is_429:
-                    logger.warning(f'Servidor ocupado o cuota excedida en {model_name}. Intentando con el siguiente...')
-                    continue
-                else:
-                    for archivo in archivos_subidos:
-                        try: self.client.files.delete(name=archivo.name)
-                        except: pass
-                    logger.error(f'Error inesperado usando {model_name}: {str(e)}')
-                    raise ValueError(f'Error procesando JSON de {model_name}: {str(e)}')
+                    content = response.text
+                    if not content:
+                        raise ValueError('Respuesta vacía del modelo.')
+                        
+                    datos = json.loads(content)
+                    lote_validado = LoteDefiniciones(**datos)
                     
-        for archivo in archivos_subidos:
-            try: self.client.files.delete(name=archivo.name)
-            except: pass
-        raise Exception(f'Todos los modelos fallaron. Último error: {str(last_exception)}')
+                    logger.info(f'Modelo {model_name} generó {len(lote_validado.definiciones)} palabras exitosamente.')
+                    self.current_model_index = i
+                    ai_generated.extend([def_obj.model_dump() for def_obj in lote_validado.definiciones])
+                    batch_success = True
+                    break
+                    
+                except Exception as e:
+                    last_exception = e
+                    error_msg = str(e).lower()
+                    is_429 = '429' in error_msg or 'quota' in error_msg or '503' in error_msg
+                    
+                    if is_429:
+                        logger.warning(f'Servidor ocupado o cuota excedida en {model_name}. Intentando con el siguiente...')
+                        continue
+                    else:
+                        logger.error(f'Error inesperado usando {model_name}: {str(e)}')
+                        
+            if not batch_success:
+                logger.error(f'Todos los modelos fallaron en este lote. Último error: {str(last_exception)}')
+                break # We can't generate more, break out and just use what we have
+
+        total_words = selected_csv + ai_generated
+        random.shuffle(total_words)
+        total_words = total_words[:total_needed]
+        
+        logger.info(f"Final dictionary size: {len(total_words)}")
+        return total_words, total_tokens
 
 class CrucigramaGridGenerator:
     def __init__(self):

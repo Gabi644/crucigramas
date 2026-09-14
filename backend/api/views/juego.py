@@ -74,15 +74,14 @@ class JuegoViewSet(viewsets.ReadOnlyModelViewSet):
                 return Response({"detail": "Solo puedes generar un nuevo Crucigrama Arcade cada 1 hora. Por favor, intenta más tarde.", "limit_reached": True, "time_remaining": time_remaining}, status=400)
                 
             # Generar crucigrama
-            pdf_paths = [
-                os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent1.pdf'),
-                os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent2.pdf')
-            ]
-            pdf_paths = [p for p in pdf_paths if os.path.exists(p)]
+            csv_path = os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent.csv')
+            
+            if not os.path.exists(csv_path):
+                return Response({"detail": "Falta el archivo ent.csv para generar el crucigrama."}, status=500)
             
             try:
                 gen_ia = GeneradorCrucigrama()
-                words, _ = gen_ia.generar_diccionario_diario(pdf_paths)
+                words, _ = gen_ia.generar_diccionario_diario(csv_path, is_arcade=True)
                 grid_gen = CrucigramaGridGenerator()
                 grid_data = grid_gen.generate(words, target_total=64)
                 
