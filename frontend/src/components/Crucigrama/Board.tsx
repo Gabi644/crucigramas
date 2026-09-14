@@ -3,6 +3,7 @@ import { Box, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActio
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import LightbulbIcon from '@mui/icons-material/Lightbulb';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import UndoIcon from '@mui/icons-material/Undo';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
@@ -50,6 +51,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
   const [isSolved, setIsSolved] = useState(false);
   const [history, setHistory] = useState<CellData[][][]>([]);
   const [modalClear, setModalClear] = useState(false);
+  const [modalReveal, setModalReveal] = useState(false);
   const [modalCheck, setModalCheck] = useState<{ open: boolean, errors: number, success: boolean }>({ open: false, errors: 0, success: false });
 
   // Init grid
@@ -74,8 +76,9 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (solutionLayout[r][c] !== 0) {
+          const hasH = across.some((clue: Clue) => r === clue.row && c >= clue.col && c < clue.col + clue.length);
           setSelectedCell([r, c]);
-          setDirection('H');
+          setDirection(hasH ? 'H' : 'V');
           return;
         }
       }
@@ -131,7 +134,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
       if (direction === 'H' && !hasH && hasV) newDir = 'V';
       if (direction === 'V' && !hasV && hasH) newDir = 'H';
     }
-    
+
     setSelectedCell([r, c]);
     setDirection(newDir);
   };
@@ -264,9 +267,25 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
 
   const handleClear = () => {
     pushHistory(grid);
-    const newGrid = grid.map(row => row.map(() => ({ value: null, isError: false })));
+    const newGrid = grid.map((row, r) => row.map((cell, c) => ({ value: null, isError: false })));
     setGrid(newGrid);
+    setIsSolved(false);
     setModalClear(false);
+  };
+
+  const handleReveal = () => {
+    const newGrid = grid.map((row, r) =>
+      row.map((cell, c) => ({
+        ...cell,
+        value: solutionLayout[r][c] !== 0 ? solutionLayout[r][c].toUpperCase() : null,
+        isError: false
+      }))
+    );
+    setGrid(newGrid);
+    setIsSolved(true);
+    setSelectedCell(null);
+    setModalReveal(false);
+    onSaveProgress(newGrid, true);
   };
 
   const handleHint = async () => {
@@ -313,11 +332,42 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, mt: 0 }}>
 
+      {/* Active Clue Bar */}
+      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1, minHeight: '24px', width: '100%', maxWidth: 500 }}>
+        {activeClue ? (
+          <Paper elevation={2} sx={{ p: 0.5, px: 3, width: '100%', bgcolor: '#e3f2fd', display: 'flex', gap: 2, alignItems: 'center', borderRadius: 2, border: '1px solid #90caf9' }}>
+            <Typography variant="h6" color="primary.dark" sx={{ fontWeight: 'bold', minWidth: '50px' }}>
+              {activeClue.number}{direction === 'H' ? 'H' : 'V'}
+            </Typography>
+            <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '1rem', color: '#0d47a1' }}>
+              {activeClue.clue}
+            </Typography>
+          </Paper>
+        ) : (
+          <Box sx={{ minHeight: '64px' }} />
+        )}
+      </Box>
+
       {/* Board & Actions */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', flexDirection: { xs: 'column', md: 'row' }, alignItems: { xs: 'center', md: 'flex-end' }, gap: { xs: 2, md: 4 } }}>
+      <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', flexDirection: { xs: 'column', md: 'row' }, alignItems: 'center', gap: { xs: 2, md: 4 } }}>
 
         {/* Panel Izquierdo: Pistas */}
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, justifyContent: 'center', alignItems: 'center', mb: { xs: 0, md: 2 } }}>
+        <Box
+          sx={{
+            position: { xs: 'static', md: 'absolute' },
+            right: { md: '100%' },
+            top: 0,
+            bottom: 0,
+            display: 'flex',
+            flexDirection: { xs: 'row', md: 'column' },
+            justifyContent: 'flex-end',
+            alignItems: { xs: 'center', md: 'flex-end' },
+            py: { xs: 1, md: 1 },
+            pr: { md: 3 },
+            mb: { xs: 2, md: 0 },
+            width: { xs: '100%', md: 'auto' }
+          }}
+        >
           {user ? (
             <Tooltip title="Revela una letra por 2 puntos">
               <Button variant="outlined" color="warning" onClick={handleHint} disabled={isSolved || (user.saldo_pistas || 0) < 2} startIcon={<LightbulbIcon />} sx={{ borderRadius: 8, textTransform: 'none', py: 0.5 }}>
@@ -354,12 +404,35 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
         </Box>
 
         {/* Panel Derecho: Controles */}
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, justifyContent: 'center', alignItems: 'center', gap: 2, mb: { xs: 0, md: 2 } }}>
+        <Box
+          sx={{
+            position: { xs: 'static', md: 'absolute' },
+            left: { md: '100%' },
+            top: 0,
+            bottom: 0,
+            display: 'flex',
+            flexDirection: { xs: 'row', md: 'column' },
+            py: { xs: 1, md: 1 },
+            pl: { md: 3 },
+            mt: { xs: 2, md: 0 },
+            justifyContent: 'space-between',
+            alignItems: { xs: 'center', md: 'flex-start' },
+            width: { xs: '100%', md: 'auto' }
+          }}
+        >
           <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, gap: 2 }}>
             <Tooltip title={!isGridFull ? "Completa todas las casillas" : "Comprobar crucigrama"}>
               <span>
                 <IconButton color="primary" onClick={handleCheck} disabled={isSolved || !isGridFull} sx={{ border: '1px solid', borderColor: (isSolved || !isGridFull) ? 'action.disabled' : 'primary.main' }}>
                   <CheckCircleIcon />
+                </IconButton>
+              </span>
+            </Tooltip>
+
+            <Tooltip title="Revelar">
+              <span>
+                <IconButton color="secondary" onClick={() => setModalReveal(true)} disabled={isSolved} sx={{ border: '1px solid', borderColor: isSolved ? 'action.disabled' : 'secondary.main' }}>
+                  <VisibilityIcon />
                 </IconButton>
               </span>
             </Tooltip>
@@ -379,11 +452,19 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
                 </IconButton>
               </span>
             </Tooltip>
-            {user && (
+            {user ? (
               <Tooltip title={isArcadeRoute ? "Modo Diario" : "Modo Arcade"}>
                 <span>
                   <IconButton onClick={() => navigate(isArcadeRoute ? '/crucigramas' : '/crucigramas/arcade')} sx={{ color: '#e91e63', border: '1px solid #e91e63' }}>
                     {isArcadeRoute ? <CalendarMonthIcon /> : <SportsEsportsIcon />}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            ) : (
+              <Tooltip title="Inicia sesión para jugar en modo Arcade">
+                <span>
+                  <IconButton disabled sx={{ border: '1px solid', borderColor: 'action.disabled' }}>
+                    <SportsEsportsIcon />
                   </IconButton>
                 </span>
               </Tooltip>
@@ -392,21 +473,6 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
         </Box>
       </Box>
 
-      {/* Active Clue Bar */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1, minHeight: '24px', width: '100%', maxWidth: 600 }}>
-        {activeClue ? (
-          <Paper elevation={2} sx={{ p: 0.5, px: 3, width: '100%', bgcolor: '#e3f2fd', display: 'flex', gap: 2, alignItems: 'center', borderRadius: 2, border: '1px solid #90caf9' }}>
-            <Typography variant="h6" color="primary.dark" sx={{ fontWeight: 'bold', minWidth: '50px' }}>
-              {activeClue.number}{direction === 'H' ? 'H' : 'V'}
-            </Typography>
-            <Typography variant="body1" sx={{ fontWeight: 500, fontSize: '1rem', color: '#0d47a1' }}>
-              {activeClue.clue}
-            </Typography>
-          </Paper>
-        ) : (
-          <Box sx={{ minHeight: '64px' }} />
-        )}
-      </Box>
 
       {/* Clues Section */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, mt: 1, width: '100%', maxWidth: 900 }}>
@@ -467,7 +533,7 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
       </Box>
 
       {/* Modals */}
-      <Dialog open={modalClear} onClose={() => setModalClear(false)}>
+      <Dialog open={modalClear} onClose={() => setModalClear(false)} disableScrollLock>
         <DialogTitle>¿Limpiar Tablero?</DialogTitle>
         <DialogContent><DialogContentText>Esto borrará todas tus respuestas. ¿Estás seguro?</DialogContentText></DialogContent>
         <DialogActions>
@@ -475,7 +541,19 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
           <Button onClick={handleClear} color="error" variant="contained">Limpiar</Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={modalCheck.open} onClose={() => setModalCheck({ ...modalCheck, open: false })}>
+      <Dialog open={modalReveal} onClose={() => setModalReveal(false)} disableScrollLock>
+        <DialogTitle>¿Revelar Respuesta?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Si revelas la respuesta se completará todo el crucigrama automáticamente y ya no podrás seguir jugando. ¿Deseas continuar?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setModalReveal(false)}>Cancelar</Button>
+          <Button onClick={handleReveal} color="warning" variant="contained">Revelar</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={modalCheck.open} onClose={() => setModalCheck({ ...modalCheck, open: false })} disableScrollLock>
         <DialogTitle>{modalCheck.success ? '¡Felicidades!' : 'Revisión de Tablero'}</DialogTitle>
         <DialogContent>
           <DialogContentText>

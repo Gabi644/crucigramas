@@ -493,11 +493,19 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
               </span>
             </Tooltip>
 
-            {user && (
+            {user ? (
               <Tooltip title={isArcadeRoute ? "Modo Diario" : "Modo Arcade"}>
                 <span>
                   <IconButton onClick={() => navigate(isArcadeRoute ? '/sudokus' : '/sudokus/arcade')} sx={{ color: '#e91e63', border: '1px solid #e91e63' }}>
                     {isArcadeRoute ? <CalendarMonthIcon /> : <SportsEsportsIcon />}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            ) : (
+              <Tooltip title="Inicia sesión para jugar en modo Arcade">
+                <span>
+                  <IconButton disabled sx={{ border: '1px solid', borderColor: 'action.disabled' }}>
+                    <SportsEsportsIcon />
                   </IconButton>
                 </span>
               </Tooltip>
@@ -509,7 +517,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
 
       {/* Modales */}
       {/* Modal Clear */}
-      <Dialog open={modalClear} onClose={() => setModalClear(false)}>
+      <Dialog open={modalClear} onClose={() => setModalClear(false)} disableScrollLock>
         <DialogTitle>¿Limpiar Tablero?</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -523,7 +531,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
       </Dialog>
 
       {/* Modal Reveal */}
-      <Dialog open={modalReveal} onClose={() => setModalReveal(false)}>
+      <Dialog open={modalReveal} onClose={() => setModalReveal(false)} disableScrollLock>
         <DialogTitle>¿Revelar Respuesta?</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -537,7 +545,7 @@ export default function SudokuBoard({ initialGrid, solutionGrid, savedGrid, onSa
       </Dialog>
 
       {/* Modal Check */}
-      <Dialog open={modalCheck.open} onClose={() => setModalCheck({ ...modalCheck, open: false })}>
+      <Dialog open={modalCheck.open} onClose={() => setModalCheck({ ...modalCheck, open: false })} disableScrollLock>
         <DialogTitle>{modalCheck.success ? '¡Felicidades!' : 'Revisión de Tablero'}</DialogTitle>
         <DialogContent>
           <DialogContentText>

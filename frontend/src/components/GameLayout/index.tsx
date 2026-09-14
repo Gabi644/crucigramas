@@ -41,7 +41,7 @@ export default function GameLayout({ children, isArcade, arcadeHeader }: GameLay
           )}
 
           {/* Aquí va el tablero del juego */}
-          <Box sx={{ width: '100%', mb: 2, display: 'flex', justifyContent: 'center', mt: { xs: 2, lg: 4 } }}>
+          <Box sx={{ width: '100%', mb: 2, display: 'flex', justifyContent: 'center', mt: { xs: 2, lg: 0 } }}>
             {children(selectedDate)}
           </Box>
         </Box>
