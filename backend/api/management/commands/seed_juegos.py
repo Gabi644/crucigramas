@@ -48,17 +48,11 @@ class Command(BaseCommand):
         
         self.stdout.write('Generando Crucigramas diarios (esto puede tardar unos minutos)...')
         
-        # Rutas de los PDFs de entrenamiento
-        pdf_paths = [
-            os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent1.pdf'),
-            os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent2.pdf')
-        ]
-        
-        # Filtrar solo los que existen
-        pdf_paths = [p for p in pdf_paths if os.path.exists(p)]
-        
-        if not pdf_paths:
-            self.stdout.write(self.style.WARNING('No se encontraron PDFs de entrenamiento. Omitiendo crucigramas.'))
+        #Ruta csv
+        csv_path = os.path.join(settings.BASE_DIR, 'entrenamiento', 'ent.csv')
+
+        if not os.path.exists(csv_path):
+            self.stdout.write(self.style.WARNING('No se encontró ent.csv de entrenamiento. Omitiendo crucigramas.'))
         else:
             generador_ia = GeneradorCrucigrama()
             grid_gen = CrucigramaGridGenerator()
@@ -68,7 +62,7 @@ class Command(BaseCommand):
             while curr_date <= end_date:
                 self.stdout.write(f'Generando crucigrama para {curr_date}...')
                 try:
-                    words_with_clues, token_usage = generador_ia.generar_diccionario_diario(pdf_paths)
+                    words_with_clues, token_usage = generador_ia.generar_diccionario_diario(csv_path)
                     
                     if words_with_clues:
                         grid_data = grid_gen.generate(words_with_clues, target_total=64)
