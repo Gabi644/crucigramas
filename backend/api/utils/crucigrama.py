@@ -64,22 +64,31 @@ class GeneradorCrucigrama:
             
         random.shuffle(csv_pairs)
         
+        N = len(csv_pairs)
+        # Factor starts near 1 when N is small, drops to ~0.014 when N=100,000
+        decay_factor = 1500 / (N + 1500)
+        
         if is_arcade:
             # For Arcade, we need it to be FAST.
             total_needed = 200
-            # 40% CSV (80 words), 60% AI (120 words) as requested
-            csv_count = min(len(csv_pairs), 80)
-            selected_csv = csv_pairs[:csv_count]
-            ai_count = total_needed - csv_count
+            # Base AI is 60% (120 words)
+            base_ai = 120
+            ai_count = max(1, int(base_ai * decay_factor))
         else:
             # For Daily (background task), we want a large pool of 600
             total_needed = 600
-            # Max 60% of 600 = 360. Random proportion between 0.0 and 0.60
-            proportion = random.uniform(0.0, 0.60)
-            csv_count = int(total_needed * proportion)
-            csv_count = min(csv_count, len(csv_pairs))
-            selected_csv = csv_pairs[:csv_count]
+            # Base AI ratio between 40% and 100% (so CSV is max 60%)
+            ai_ratio = random.uniform(0.40, 1.0)
+            base_ai = int(total_needed * ai_ratio)
+            ai_count = max(1, int(base_ai * decay_factor))
+            
+        csv_count = total_needed - ai_count
+        # If CSV doesn't have enough words to fill its quota, AI must make up the difference
+        if csv_count > N:
+            csv_count = N
             ai_count = total_needed - csv_count
+            
+        selected_csv = csv_pairs[:csv_count]
         
         # Context examples for Gemini
         context_examples = random.sample(csv_pairs, min(len(csv_pairs), 50))
@@ -151,6 +160,16 @@ class GeneradorCrucigrama:
             if not batch_success:
                 logger.error(f'Todos los modelos fallaron en este lote. Último error: {str(last_exception)}')
                 break # We can't generate more, break out and just use what we have
+
+        if ai_generated:
+            try:
+                with open(ruta_csv, mode='a', encoding='utf-8-sig', newline='') as f:
+                    writer = csv.writer(f, delimiter=';')
+                    for d in ai_generated:
+                        writer.writerow([d['palabra'], d['pista']])
+                logger.info(f"Added {len(ai_generated)} new words to {ruta_csv}")
+            except Exception as e:
+                logger.error(f"Failed to append new words to CSV {ruta_csv}: {e}")
 
         total_words = selected_csv + ai_generated
         random.shuffle(total_words)

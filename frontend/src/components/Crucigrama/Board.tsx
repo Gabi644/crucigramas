@@ -8,6 +8,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import Cell from './Cell';
+import Keyboard from './Keyboard';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -473,6 +474,8 @@ export default function CrucigramaBoard({ initialGrid, savedGrid, onSaveProgress
         </Box>
       </Box>
 
+      {/* Teclado Mobile */}
+      <Keyboard onKeyPress={handleInput} />
 
       {/* Clues Section */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4, mt: 1, width: '100%', maxWidth: 900 }}>
