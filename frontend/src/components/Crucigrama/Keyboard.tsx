@@ -1,4 +1,3 @@
-import React from 'react';
 import { Box, Button } from '@mui/material';
 import BackspaceIcon from '@mui/icons-material/Backspace';
 
