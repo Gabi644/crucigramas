@@ -1,0 +1,85 @@
+name: Generar juegos diarios
+
+on:
+  schedule:
+    # 03:05 UTC = 00:05 America/Argentina/Buenos_Aires (UTC-3)
+    - cron: '5 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  generate-daily-games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Validar secrets configurados
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Error: Debes configurar los secrets BACKEND_URL y CRON_SECRET en GitHub Actions."
+            exit 1
+          fi
+
+      - name: Despertar backend en Render (cold start)
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          BASE_URL="${BACKEND_URL%/}"
+          HEALTH_URL="${BASE_URL}/api/health/"
+          MAX_ATTEMPTS=18
+          SLEEP_SECONDS=10
+
+          echo "Despertando servicio en ${HEALTH_URL}..."
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            HTTP_CODE=$(curl -sS -o /tmp/health_body.txt -w "%{http_code}" --max-time 30 "$HEALTH_URL" || echo "000")
+            echo "Intento ${i}/${MAX_ATTEMPTS} -> HTTP ${HTTP_CODE}"
+            if [ "$HTTP_CODE" = "200" ]; then
+              echo "Backend despierto y saludable: $(cat /tmp/health_body.txt)"
+              exit 0
+            fi
+            sleep $SLEEP_SECONDS
+          done
+
+          echo "Error: El backend no respondió HTTP 200 tras $((MAX_ATTEMPTS * SLEEP_SECONDS)) segundos."
+          exit 1
+
+      - name: Ejecutar generación de juegos diarios
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${BACKEND_URL%/}"
+          CRON_URL="${BASE_URL}/api/cron/generate-daily-games/"
+          MAX_RETRIES=3
+
+          for attempt in $(seq 1 $MAX_RETRIES); do
+            echo "Disparando generación diaria (intento ${attempt}/${MAX_RETRIES})..."
+            HTTP_CODE=$(curl -sS -o /tmp/cron_body.txt -w "%{http_code}" \
+              -X POST \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              -H "Content-Type: application/json" \
+              --max-time 240 \
+              "$CRON_URL" || echo "000")
+
+            echo "Respuesta HTTP ${HTTP_CODE}: $(cat /tmp/cron_body.txt 2>/dev/null || true)"
+
+            if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+              echo "Juegos diarios generados correctamente."
+              exit 0
+            fi
+
+            if [ "$HTTP_CODE" = "403" ] || [ "$HTTP_CODE" = "503" ]; then
+              echo "Error de configuración/autenticación (HTTP ${HTTP_CODE}). No se reintenta."
+              exit 1
+            fi
+
+            if [ "$attempt" -lt "$MAX_RETRIES" ]; then
+              echo "Error transitorio (HTTP ${HTTP_CODE}). Reintentando en 15 segundos..."
+              sleep 15
+            fi
+          done
+
+          echo "Error: No se pudo completar la generación de juegos diarios."
+          exit 1

@@ -1,4 +1,4 @@
-import api from './api';
+import api, { API_BASE_URL } from './api';
 
 export interface User {
   pk: number;
@@ -22,10 +22,14 @@ export const checkAuthStatus = async (): Promise<User | null> => {
     const response = await api.get('/api/auth/user/');
     const user = response.data;
     
-    // Make the avatar URL relative so Vite proxy can route it locally, 
-    // bypassing Dev Tunnels warning pages
+    // En desarrollo usamos URL relativa para aprovechar el proxy /media de Vite.
+    // En producción (Vercel + Render), conservamos el origen del backend.
     if (user && user.avatar) {
-      user.avatar = user.avatar.replace(/^https?:\/\/[^\/]+/, '');
+      if (import.meta.env.DEV) {
+        user.avatar = user.avatar.replace(/^https?:\/\/[^\/]+/, '');
+      } else if (user.avatar.startsWith('/') && API_BASE_URL) {
+        user.avatar = `${API_BASE_URL}${user.avatar}`;
+      }
     }
     
     return user;
